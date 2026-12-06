@@ -1157,7 +1157,7 @@ const dDash=new THREE.Mesh(new THREE.BoxGeometry(2.7,.4,.72),dashM);dDash.positi
 const dLower=new THREE.Mesh(new THREE.BoxGeometry(2.8,.7,.3),trimM);dLower.position.set(0,.2,-.62);dCar.add(dLower);
 [[-1.25,.74,.14],[1.32,.74,.12]].forEach(([x,y,w])=>{const d=new THREE.Mesh(new THREE.BoxGeometry(w,.22,1.2),trimM);d.position.set(x,y,-.3);dCar.add(d);});
 const dLamp=new THREE.Mesh(new THREE.SphereGeometry(.022,10,8),new THREE.MeshBasicMaterial({color:0xffb866}));dLamp.position.set(-.02,.885,-.7);dCar.add(dLamp);
-const dWheel=new THREE.Group();dWheel.position.set(-.34,.87,-.5);dWheel.rotation.x=-1.12;dWheel.scale.setScalar(.85);dCar.add(dWheel);
+const dWheel=new THREE.Group();dWheel.position.set(-.34,.95,-.52);dWheel.rotation.x=-1.02;dWheel.scale.setScalar(.95);dCar.add(dWheel);
 dWheel.add(new THREE.Mesh(new THREE.TorusGeometry(.19,.03,8,24),trimM));{const hub=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.05,10),trimM);hub.rotation.x=Math.PI/2;dWheel.add(hub);
   [0,2.1,4.2].forEach(a=>{const sp=new THREE.Mesh(new THREE.BoxGeometry(.19,.024,.02),trimM);sp.position.set(Math.cos(a)*.095,Math.sin(a)*.095,0);sp.rotation.z=a;dWheel.add(sp);});}
 function dPillar(a,b,w){const v=new THREE.Vector3().subVectors(b,a),m=new THREE.Mesh(new THREE.BoxGeometry(w,w,v.length()),pillM);m.position.copy(a).add(b).multiplyScalar(.5);m.lookAt(b);dCar.add(m);}
@@ -1237,7 +1237,7 @@ function driveTick(dt,t){DV.t+=dt;{const up=keys.has('w')||keys.has('arrowup'),d
   dWheel.rotation.z=-DV.steer*1.3;dCharm.rotation.z=Math.sin(t*1.6)*.1+DV.steer*.35;dCharm.rotation.x=Math.sin(t*2.3+1)*.06;
   const fa=fGeo.attributes.position;for(let i=0;i<fN;i++){let z=fa.getZ(i)+(DV.spd*.9+1)*dt,y=fa.getY(i)-.7*dt;if(z>-1.2||y<0){z=-20-Math.random()*10;y=Math.random()*5;fa.setX(i,(Math.random()-.5)*12);}fa.setZ(i,z);fa.setY(i,y);}fa.needsUpdate=true;
   DV.wipeT-=dt;const wp=DV.wipeT<0?Math.min(1,-DV.wipeT/1.3):0,wa=Math.sin(wp*Math.PI)*1.15;dWipers.forEach(w=>w.rotation.z=.12+wa);if(DV.wipeT<-1.3){DV.wipeT=4+Math.random()*3;}if(DV.wipeT<0&&DV.wipeT>-dt*1.5)wipeSnd();
-  driveRoot.updateMatrixWorld();_dv.set(-.34,1.28,-.05).applyMatrix4(dCar.matrixWorld);camera.position.copy(_dv);tmp.set(-.34+(camera.aspect<1?2.2:.8),.2,-12).applyMatrix4(dCar.matrixWorld);camera.lookAt(tmp);camera.rotateZ(-DV.steer*.04);skyRig.position.set(camera.position.x,0,camera.position.z);
+  driveRoot.updateMatrixWorld();_dv.set(-.34,1.28,-.05).applyMatrix4(dCar.matrixWorld);camera.position.copy(_dv);tmp.set(-.34+(camera.aspect<1?2.6:1.5),-.1,-12).applyMatrix4(dCar.matrixWorld);camera.lookAt(tmp);camera.rotateZ(-DV.steer*.04);dWheel.scale.setScalar(camera.aspect<1?.7:.95);skyRig.position.set(camera.position.x,0,camera.position.z);
   DV.subT-=dt;if(DV.subT<0){DV.subT=25;const mine=lanterns.filter(L=>!L.sample&&L.text).map(L=>L.text.length>42?L.text.slice(0,41)+'…':L.text);
     const useMine=mine.length&&DV.subI%2===1;driveSub(useMine?'“'+mine[Math.floor(Math.random()*mine.length)]+'”':NIGHT_LINES[Math.floor(DV.subI/ (mine.length?2:1))%NIGHT_LINES.length]);DV.subI++;}
   const cs=coast(-DV.z);if(!DV.seaSaid&&cs>.7){DV.seaSaid=true;driveSub('오른쪽으로 바다가 열렸어요');DV.subT=Math.max(DV.subT,14);}

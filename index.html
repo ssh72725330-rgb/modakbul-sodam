@@ -827,15 +827,22 @@ let lKind='기억';
 $('lKind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lKind=b.dataset.k;[...$('lKind').children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
   $('lText').placeholder={기억:'예: 친구랑 새벽까지 과제하다 웃었던 날',감사:'예: 힘들 때 먼저 연락해 준 동기에게',사랑:'예: 매일 아침 전화해 주는 엄마'}[lKind];});
 $('bLantern').onclick=()=>{$('lText').value='';$('lLen').textContent='0/120';openM('mLantern','lText');};
+const LAN_GEO=new THREE.LatheGeometry([[.13,-.25],[.16,-.17],[.2,-.05],[.225,.07],[.215,.16],[.18,.23],[.11,.28],[.03,.3],[0,.3]].map(([r,y])=>new THREE.Vector2(r,y)),12);
+const LAN_TEX=(()=>{const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d'),gr=g.createLinearGradient(0,64,0,0);
+  gr.addColorStop(0,'#ffffff');gr.addColorStop(.45,'#f4ead8');gr.addColorStop(1,'#a8968a');g.fillStyle=gr;g.fillRect(0,0,64,64);
+  g.fillStyle='rgba(120,80,60,.35)';for(let i=0;i<6;i++)g.fillRect(i*64/6,0,1.5,64);g.fillStyle='rgba(120,80,60,.2)';g.fillRect(0,22,64,1);
+  const t=new THREE.CanvasTexture(c);return t;})();
 const lanternObjs=[];
 function makeLantern(L,startPos){const g=new THREE.Group(),mine=!L.sample,C=mine?[0xffa8c8,0xd9608e,0xff7aa8]:[0xffb862,0xd9733a,0xffa24a];
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(.22,.17,.4,10,1,true),new THREE.MeshBasicMaterial({color:C[0],side:THREE.DoubleSide}));g.add(body);
-  const cap=new THREE.Mesh(new THREE.CircleGeometry(.22,10),new THREE.MeshBasicMaterial({color:C[1]}));cap.rotation.x=-Math.PI/2;cap.position.y=.2;g.add(cap);
-  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:fireDot,color:C[2],transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));glow.scale.setScalar(mine?1.6:1.4);g.add(glow);
+  const body=new THREE.Mesh(LAN_GEO,new THREE.MeshBasicMaterial({color:C[0],map:LAN_TEX,side:THREE.DoubleSide}));g.add(body);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.13,.009,4,14),new THREE.MeshBasicMaterial({color:0x5a3a28}));rim.rotation.x=Math.PI/2;rim.position.y=-.25;g.add(rim);
+  [0,Math.PI/2].forEach(a=>{const w=new THREE.Mesh(new THREE.BoxGeometry(.26,.006,.006),new THREE.MeshBasicMaterial({color:0x5a3a28}));w.position.y=-.25;w.rotation.y=a;g.add(w);});
+  const fl=new THREE.Sprite(new THREE.SpriteMaterial({map:fireDot,color:0xfff0c0,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));fl.scale.set(.16,.22,1);fl.position.y=-.19;g.add(fl);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:fireDot,color:C[2],transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));glow.scale.setScalar(mine?1.6:1.4);glow.position.y=-.04;g.add(glow);
   const hit=new THREE.Mesh(new THREE.SphereGeometry(.45,8,8),new THREE.MeshBasicMaterial({visible:false}));g.add(hit);
   scene.add(g);const o={L,g,hit,rise:startPos?0:1,from:startPos?startPos.clone():null,ph:Math.random()*6};lanternObjs.push(o);
   tappables.push({hit,label:'등불 읽기',onTap:()=>note(L.text,(L.sample?'예시 등불 · ':'내 등불 · ')+'올해의 '+L.kind)});placeLantern(o,0);return o;}
-function dropLantern(o){scene.remove(o.g);o.g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material)m.material.dispose();});const k=tappables.findIndex(t=>t.hit===o.hit);if(k>=0)tappables.splice(k,1);lanternObjs.splice(lanternObjs.indexOf(o),1);}
+function dropLantern(o){scene.remove(o.g);o.g.traverse(m=>{if(m.geometry&&m.geometry!==LAN_GEO)m.geometry.dispose();if(m.material)m.material.dispose();});const k=tappables.findIndex(t=>t.hit===o.hit);if(k>=0)tappables.splice(k,1);lanternObjs.splice(lanternObjs.indexOf(o),1);}
 const SAMPLES=[['감사','추운 날 핫팩 나눠 준 옆자리 친구'],['기억','첫눈 오는 날 혼자 산책했던 밤'],['사랑','매일 밥 먹었냐고 물어보는 엄마'],['기억','시험 끝나고 친구들이랑 먹은 떡볶이'],['감사','힘들 때 아무 말 없이 들어 준 사람'],['사랑','우리 집 강아지의 꼬리 인사'],['기억','처음으로 혼자 떠난 여행']];
 SAMPLES.forEach(([kind,text],i)=>makeLantern({kind,text,sample:true,a:i/SAMPLES.length*Math.PI*2+.3,r:4+(i%3)*2.2,h:3.6+(i%4)*.7}));
 function placeLantern(o,t){const L=o.L,a=L.a+t*.015,x=Math.cos(a)*L.r,z=Math.sin(a)*L.r,y=L.h+Math.sin(t*.8+o.ph)*(.25+lift*.25)+lift*(2.5+(o.ph%1)*2);

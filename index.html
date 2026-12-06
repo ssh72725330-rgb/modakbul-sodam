@@ -1189,7 +1189,7 @@ const FM={on:false},fmBPM=72,fmS16=60/fmBPM/4;
 const fmProgs=[[[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]],[[51,55,58,62],[50,53,57,60],[48,51,55,58],[46,50,53,57]],[[48,52,55,59],[45,48,52,55],[50,53,57,60],[43,47,50,53]]];
 const mf=m=>440*Math.pow(2,(m-69)/12);
 function fmStart(){if(FM.on||!actx||!sndOn||!driveMode)return;FM.on=true;const t0=actx.currentTime;
-  const bus=actx.createGain();bus.gain.value=0;const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;lp.Q.value=.4;bus.connect(lp).connect(master);bus.gain.setTargetAtTime(.75,t0,1.4);FM.bus=bus;
+  const bus=actx.createGain();bus.gain.value=0;const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3600;lp.Q.value=.4;bus.connect(lp).connect(master);bus.gain.setTargetAtTime(1,t0,1.2);FM.bus=bus;
   const n=actx.sampleRate*2,nb=actx.createBuffer(1,n,actx.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<n;i++)nd[i]=Math.random()*2-1;FM.nb=nb;
   const cn=actx.sampleRate*4,cb=actx.createBuffer(1,cn,actx.sampleRate),cd=cb.getChannelData(0);for(let i=0;i<cn;i++)cd[i]=(Math.random()*2-1)*.01+(Math.random()<.0007?(Math.random()*2-1)*.6:0);
   const cr=actx.createBufferSource();cr.buffer=cb;cr.loop=true;const bp=actx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2600;bp.Q.value=.5;const cg=actx.createGain();cg.gain.value=.4;cr.connect(bp).connect(cg).connect(bus);cr.start();FM.cr=cr;
@@ -1197,17 +1197,17 @@ function fmStart(){if(FM.on||!actx||!sndOn||!driveMode)return;FM.on=true;const t
 function fmStop(){if(!FM.on)return;FM.on=false;clearInterval(FM.timer);const bus=FM.bus,cr=FM.cr;try{bus.gain.setTargetAtTime(0,actx.currentTime,.35);}catch(e){}setTimeout(()=>{try{cr.stop();bus.disconnect();}catch(e){}},1600);}
 function fmSched(){if(!FM.on)return;while(FM.next<actx.currentTime+.35){fmStep(FM.step,FM.next);FM.step++;FM.next+=FM.step%2?fmS16*1.2:fmS16*.8;}}
 function fmEnv(g,t,peak,att,dec){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(.0005,t+att+dec);}
-function fmKey(m,t,dur,v){const g=actx.createGain();fmEnv(g,t,.055*v,.012,dur);g.connect(FM.bus);[['sine',0],['triangle',-9+Math.random()*4]].forEach(([ty,dt],k)=>{const o=actx.createOscillator();o.type=ty;o.frequency.value=mf(m)*(k?2:1);o.detune.value=dt+(Math.random()*8-4);
-  const og=actx.createGain();og.gain.value=k?.18:1;o.connect(og).connect(g);o.start(t);o.stop(t+dur+.1);});}
+function fmKey(m,t,dur,v){m+=12;const g=actx.createGain();fmEnv(g,t,.12*v,.012,dur);g.connect(FM.bus);[['sine',0],['triangle',-9+Math.random()*4]].forEach(([ty,dt],k)=>{const o=actx.createOscillator();o.type=ty;o.frequency.value=mf(m)*(k?2:1);o.detune.value=dt+(Math.random()*8-4);
+  const og=actx.createGain();og.gain.value=k?.22:1;o.connect(og).connect(g);o.start(t);o.stop(t+dur+.1);});}
 function fmNoise(t,type,f,q,peak,dec){const s=actx.createBufferSource();s.buffer=FM.nb;const fl=actx.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=actx.createGain();fmEnv(g,t,peak,.003,dec);s.connect(fl).connect(g).connect(FM.bus);s.start(t,Math.random()*1.5);s.stop(t+dec+.05);}
-function fmKick(t,v){const o=actx.createOscillator(),g=actx.createGain();o.frequency.setValueAtTime(115,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);fmEnv(g,t,.42*v,.004,.32);o.connect(g).connect(FM.bus);o.start(t);o.stop(t+.4);}
-function fmBass(m,t,dur){const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=mf(m);fmEnv(g,t,.2,.02,dur);o.connect(g).connect(FM.bus);o.start(t);o.stop(t+dur+.1);}
+function fmKick(t,v){const o=actx.createOscillator(),g=actx.createGain();o.frequency.setValueAtTime(115,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);fmEnv(g,t,.6*v,.004,.3);o.connect(g).connect(FM.bus);o.start(t);o.stop(t+.4);}
+function fmBass(m,t,dur){const g=actx.createGain();fmEnv(g,t,.3,.02,dur);g.connect(FM.bus);[['sine',1,1],['triangle',2,.35]].forEach(([ty,mul,lv])=>{const o=actx.createOscillator(),og=actx.createGain();o.type=ty;o.frequency.value=mf(m)*mul;og.gain.value=lv;o.connect(og).connect(g);o.start(t);o.stop(t+dur+.1);});}
 function fmStep(i,t){const bar=Math.floor(i/16),p=i%16,ch=FM.prog[bar%4],bl=fmS16*16;
   if(p===0){ch.forEach((m,k)=>fmKey(m,t+k*.018,bl*.9,.9));fmBass(ch[0]-12,t,bl*.42);fmKick(t,1);}
   if(p===10){if(Math.random()<.6)ch.slice(1).forEach((m,k)=>fmKey(m,t+k*.015,bl*.35,.45));fmBass(Math.random()<.5?ch[0]-12:ch[2]-12,t,bl*.3);fmKick(t,.75);}
   if(p===7&&Math.random()<.35)fmKick(t,.5);
-  if(p===4||p===12)fmNoise(t,'bandpass',1700,.7,.12,.17);
-  if(p%2===0&&Math.random()<.85)fmNoise(t,'highpass',7200,.5,.03*(.5+Math.random()*.6),.05);
+  if(p===4||p===12)fmNoise(t,'bandpass',1800,.7,.22,.17);
+  if(p%2===0&&Math.random()<.85)fmNoise(t,'highpass',7000,.5,.06*(.5+Math.random()*.6),.05);
   if((p===2||p===6||p===8||p===14)&&Math.random()<.2){const sc=[0,2,4,7,9],root=ch[0]+12;fmKey(root+sc[Math.floor(Math.random()*5)]+(Math.random()<.3?12:0),t,bl*.4,.55);}}
 function lofi(on){if(!on||DV.radioOff){if(DV.lofi){DV.lofi.pause();DV.lofi=null;}fmStop();return;}if(DV.lofi||FM.on||!sndOn)return;
   const a=new Audio('./lofi-1.mp3');a.volume=.45;a.loop=true;const fb=()=>{if(DV.lofi===a)DV.lofi=null;if(driveMode&&!DV.radioOff)fmStart();};a.onerror=fb;DV.lofi=a;a.play().catch(fb);}
@@ -1241,7 +1241,7 @@ function driveTick(dt,t){DV.t+=dt;skyTick(dt);const dusk=skyCur.gk>.5;scene.fog.
   DV.subT-=dt;if(DV.subT<0){DV.subT=25;const mine=lanterns.filter(L=>!L.sample&&L.text).map(L=>L.text.length>42?L.text.slice(0,41)+'…':L.text);
     const useMine=mine.length&&DV.subI%2===1;driveSub(useMine?'“'+mine[Math.floor(Math.random()*mine.length)]+'”':NIGHT_LINES[Math.floor(DV.subI/ (mine.length?2:1))%NIGHT_LINES.length]);DV.subI++;}
   const cs=coast(-DV.z);if(!DV.seaSaid&&cs>.7){DV.seaSaid=true;driveSub('오른쪽으로 바다가 열렸어요');DV.subT=Math.max(DV.subT,14);}
-  if(DV.noise&&DV.noiseG)DV.noiseG.gain.value=.22*(FM.on||DV.lofi?.55:1)*(1+(.08+.22*cs)*Math.sin(DV.t*Math.PI*2/11));
+  if(DV.noise&&DV.noiseG)DV.noiseG.gain.value=.22*(FM.on||DV.lofi?.35:1)*(1+(.08+.22*cs)*Math.sin(DV.t*Math.PI*2/11));
   if(!DV.msg&&DV.t>150){DV.msg=true;$('driveMsg').classList.add('on');setTimeout(()=>$('driveMsg').classList.remove('on'),6000);}}
 // 광장 진입 이정표: 꽃씨 마당 표지판과 같은 톤의 화살표 나무 팻말 + 작은 등
 {const SX=3.7,SZ=-9.1,g=new THREE.Group(),wood=std(0x6b4127,{roughness:.9}),plank=std(0x8a5a38,{roughness:.9});

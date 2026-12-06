@@ -964,9 +964,10 @@ function portraitShot(asp){asp=asp||.8;const RW=asp>=.8?900:720,RH=Math.round(RW
     const cam=new THREE.PerspectiveCamera(asp<.7?46:38,asp,.1,300);cam.position.set(p.x+cx*dist,p.y+2.2,p.z+cz*dist);cam.lookAt(p.x,p.y+1.05,p.z);
     cam.setViewOffset(RW,RH,RW*.08,0,RW,RH);
     key=new THREE.PointLight(0xffe6cc,.75,8,1.6);key.position.set(cam.position.x-cz*1.2,cam.position.y,cam.position.z+cx*1.2);scene.add(key);
+    const hidden=[];[keeper,...FRIENDS.map(o=>o.f)].forEach(c=>{const ax=cam.position.x-p.x,az=cam.position.z-p.z,bx=c.position.x-p.x,bz=c.position.z-p.z,L=Math.hypot(ax,az),tt=(ax*bx+az*bz)/(L*L),lat=Math.abs(ax*bz-az*bx)/L;if(tt>.05&&tt<1.1&&lat<1.6&&c.visible){c.visible=false;hidden.push(c);}});
     const ry=me.rotation.y,toCam=Math.atan2(cam.position.x-p.x,cam.position.z-p.z);me.rotation.y=toCam-.55;me.updateMatrixWorld(true);
     renderer.setPixelRatio(1);renderer.setSize(RW,RH,false);renderer.render(scene,cam);
-    const o=document.createElement('canvas');o.width=RW;o.height=RH;o.getContext('2d').drawImage(cvs,0,0);me.rotation.y=ry;return o;}
+    const o=document.createElement('canvas');o.width=RW;o.height=RH;o.getContext('2d').drawImage(cvs,0,0);me.rotation.y=ry;hidden.forEach(c=>c.visible=true);return o;}
   catch(e){return null;}finally{if(key)scene.remove(key);renderer.setPixelRatio(ps);renderer.setSize(sz.x,sz.y,false);renderer.render(scene,camera);}}
 let grainC=null;function grain(g,x,y,w,h,a){if(!grainC){grainC=document.createElement('canvas');grainC.width=grainC.height=256;const q=grainC.getContext('2d'),im=q.createImageData(256,256);
     for(let i=0;i<im.data.length;i+=4){const v=Math.random()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}q.putImageData(im,0,0);}
@@ -977,11 +978,11 @@ function coverDraw(g,img,dx,dy,dw,dh,fy){const sr=img.width/img.height,dr=dw/dh;
   if(sr>dr){sw=sh*dr;sx=(img.width-sw)/2;}else{sh=sw/dr;sy=(img.height-sh)*(fy==null?.5:fy);}g.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh);}
 async function makeCard(T,story){try{await Promise.all([document.fonts.load('700 64px "Gowun Batang"'),document.fonts.load('400 30px "Gowun Batang"'),document.fonts.load('500 30px Pretendard'),document.fonts.load('400 30px Pretendard')]);}catch(e){}
   const W=1080,H=story?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
-  const serif='"Gowun Batang",serif',sans='Pretendard,sans-serif',ink='#2e2520',gray='#8c8178',accent='#b8693f',M=story?96:72,d=new Date();
-  g.fillStyle='#f6f2eb';g.fillRect(0,0,W,H);
+  const serif='"Gowun Batang",serif',sans='Pretendard,sans-serif',ink='#fff4e2',gray='rgba(255,244,226,.64)',accent='#ffb866',M=story?96:72,d=new Date();
+  g.fillStyle='#12182d';g.fillRect(0,0,W,H);{const gl=g.createRadialGradient(W/2,H*.38,60,W/2,H*.38,H*.8);gl.addColorStop(0,'rgba(70,80,130,.16)');gl.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gl;g.fillRect(0,0,W,H);}
   // 상단 브랜드
-  const hy=story?112:84;g.fillStyle=ink;g.font='600 '+(story?24:21)+'px '+sans;track(g,'SODAM',M,hy,story?10:8,'left');
-  g.fillStyle=gray;g.font='500 '+(story?19:17)+'px '+sans;track(g,'WINTER JOURNAL · '+d.getFullYear(),W-M,hy,story?4:3,'right');
+  const hy=story?112:84;g.fillStyle=ink;g.font='600 '+(story?24:21)+'px '+serif;track(g,'모닥불 소담',M,hy,2,'left');
+  g.fillStyle=gray;g.font='500 '+(story?20:17)+'px '+sans;track(g,SEASON.name+' · '+d.getFullYear(),W-M,hy,1,'right');
   // 사진
   let px,py,pw,ph;
   if(story){px=M;py=164;pw=W-M*2;ph=940;}else{px=M;py=128;pw=560;ph=1000;}const shot=portraitShot(pw/ph);
@@ -992,13 +993,12 @@ async function makeCard(T,story){try{await Promise.all([document.fonts.load('700
   grain(g,px,py,pw,ph,.1);g.restore();
   // 본문
   const tx=story?M:px+pw+44,tw=story?W-M*2:W-M-tx;let y=story?py+ph+92:py+30;
-  g.textAlign='left';g.fillStyle=gray;g.font='500 '+(story?18:15)+'px '+sans;track(g,'A NOTE ABOUT YOUR YEAR',tx,y,story?4:3,'left');
-  y+=story?78:62;g.fillStyle=ink;const ts=story?62:40;g.font='700 '+ts+'px '+serif;wrapText(g,T.t,tw).slice(0,story?2:3).forEach(l=>{g.fillText(l,tx,y);y+=Math.round(ts*1.25);});
+  g.textAlign='left';y+=story?36:30;g.fillStyle=ink;const ts=story?62:40;g.font='700 '+ts+'px '+serif;wrapText(g,T.t,tw).slice(0,story?2:3).forEach(l=>{g.fillText(l,tx,y);y+=Math.round(ts*1.25);});
   const ds=story?27:20;g.font='400 '+ds+'px '+sans;g.fillStyle=gray;let lines=wrapText(g,T.d,story?tw*.86:tw);const maxL=story?2:4;
   if(lines.length>maxL){const one=T.d.split(/(?<=[.!?])\s/)[0]||T.d;lines=wrapText(g,one,story?tw*.86:tw).slice(0,maxL);}
   y+=story?14:8;lines.forEach(l=>{g.fillText(l,tx,y);y+=Math.round(ds*1.7);});
   // 올해의 단어
-  let wy=story?Math.max(y+70,1530):py+ph-72;g.fillStyle=gray;g.font='500 '+(story?17:14)+'px '+sans;track(g,'YOUR WORD',tx,wy,story?4:3,'left');
+  let wy=story?Math.max(y+70,1530):py+ph-72;g.fillStyle=gray;g.font='500 '+(story?17:14)+'px '+sans;track(g,'내년의 한 단어',tx,wy,1,'left');
   wy+=story?86:64;g.fillStyle=accent;g.font='700 '+(story?78:58)+'px '+serif;g.fillText(T.w,tx,wy);
   // 기록: 0 아닌 것 최대 3개
   const stats=[['태운 걱정',burnS.n],['띄운 등불',lanterns.length],['심은 바람',wishes.length],['얹은 장작',warmS.n]].filter(x=>x[1]>0).slice(0,3);
@@ -1006,10 +1006,10 @@ async function makeCard(T,story){try{await Promise.all([document.fonts.load('700
     stats.forEach(([l,n],i)=>{const x=sx+colW*i;g.fillStyle=ink;g.font='300 '+(story?52:40)+'px '+sans;g.fillText(String(n).padStart(2,'0'),x,sy-(story?2:0));
       g.fillStyle=gray;g.font='400 '+(story?19:15)+'px '+sans;g.fillText(l,x,sy+(story?36:28));});}
   // 하단
-  const fy=H-(story?112:88);g.strokeStyle='rgba(46,37,32,.18)';g.lineWidth=1;g.beginPath();g.moveTo(M,fy-(story?62:52));g.lineTo(W-M,fy-(story?62:52));g.stroke();
+  const fy=H-(story?112:88);g.strokeStyle='rgba(255,244,226,.16)';g.lineWidth=1;g.beginPath();g.moveTo(M,fy-(story?62:52));g.lineTo(W-M,fy-(story?62:52));g.stroke();
   g.textAlign='left';g.fillStyle=ink;g.font='400 '+(story?28:23)+'px '+serif;g.fillText('오늘도 잘 버텨냈어요.',M,fy);
   g.textAlign='right';g.fillStyle=gray;g.font='400 '+(story?19:16)+'px '+sans;g.fillText('모닥불 소담 · SODAM',W-M,fy);
-  grain(g,0,0,W,H,.035);
+  grain(g,0,0,W,H,.05);
   return c.toDataURL('image/jpeg',.93);}
 async function renderR(){const c={};ans.forEach((a,i)=>c[a]=(c[a]||0)+1+i*.01);const key=Object.keys(c).sort((a,b)=>c[b]-c[a])[0],T=TYPES[key];store.set('quiz',key);
   quiz.innerHTML='<p class="kicker">올해 나를 버티게 한 힘</p><h2>'+esc(T.t)+'</h2><p style="color:var(--choco)">'+esc(T.d)+'</p>'+

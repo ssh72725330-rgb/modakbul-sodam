@@ -1166,7 +1166,18 @@ function startSound(){actx=new (window.AudioContext||window.webkitAudioContext)(
   for(let i=0;i<len;i++){last=(last+.02*(Math.random()*2-1))/1.02;d[i]=last*3;}
   const src=actx.createBufferSource();src.buffer=buf;src.loop=true;const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;
   const g=actx.createGain();g.gain.value=.9;src.connect(lp).connect(g).connect(master);src.start();windG=g;
-  fireBus=actx.createGain();fireLP=actx.createBiquadFilter();fireLP.type='lowpass';fireLP.frequency.value=8000;fireBus.connect(fireLP).connect(master);}
+  fireBus=actx.createGain();fireLP=actx.createBiquadFilter();fireLP.type='lowpass';fireLP.frequency.value=8000;fireBus.connect(fireLP).connect(master);
+  {const L=actx.sampleRate*4,fb=actx.createBuffer(1,L,actx.sampleRate),fd=fb.getChannelData(0);let a=0;for(let i=0;i<L;i++){a=(a+.025*(Math.random()*2-1))/1.025;fd[i]=a*3.2;}
+   const fs=actx.createBufferSource();fs.buffer=fb;fs.loop=true;const f1=actx.createBiquadFilter();f1.type='lowpass';f1.frequency.value=420;f1.Q.value=.6;const f2=actx.createBiquadFilter();f2.type='highpass';f2.frequency.value=60;
+   fireBodyG=actx.createGain();fireBodyG.gain.value=.45;fs.connect(f1).connect(f2).connect(fireBodyG).connect(fireBus);fs.start();
+   setInterval(()=>{if(!actx||!sndOn||!fireBodyG)return;fireBodyG.gain.setTargetAtTime((.36+Math.random()*.22)*(1+flare*.9),actx.currentTime,.09);},130);}}
+let fireBodyG=null;
+function crackle(v=1){if(!actx||!sndOn||driveMode)return;const t=actx.currentTime,sr=actx.sampleRate,n=1+Math.floor(Math.random()*3);
+  for(let i=0;i<n;i++){const st=t+i*(.012+Math.random()*.05),dur=.002+Math.random()*.006,len=Math.ceil(sr*dur),b=actx.createBuffer(1,len,sr),d=b.getChannelData(0);
+    for(let j=0;j<len;j++)d[j]=(Math.random()*2-1)*Math.pow(1-j/len,2);const s=actx.createBufferSource();s.buffer=b;const bp=actx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1300+Math.random()*2600;bp.Q.value=1.1;
+    const g=actx.createGain();g.gain.value=v*(.28+Math.random()*.45);s.connect(bp).connect(g).connect(fireBus);s.start(st);}
+  if(Math.random()<.16){const len=Math.ceil(sr*.025),b=actx.createBuffer(1,len,sr),d=b.getChannelData(0);for(let j=0;j<len;j++)d[j]=(Math.random()*2-1)*Math.pow(1-j/len,3);
+    const s=actx.createBufferSource();s.buffer=b;const bp=actx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=480+Math.random()*420;bp.Q.value=.9;const g=actx.createGain();g.gain.value=v*.8;s.connect(bp).connect(g).connect(fireBus);s.start(t+Math.random()*.05);}}
 let windG=null,fireBus=null,fireLP=null;
 const puffM=new THREE.SpriteMaterial({map:softDot,color:0xdfe7f5,transparent:true,opacity:0,depthWrite:false});const puffs=[];
 for(let i=0;i<10;i++){const sp=new THREE.Sprite(puffM.clone());sp.visible=false;scene.add(sp);puffs.push({sp,t:0,life:0,vx:0,vy:0,vz:0,a:.25,g:1});}
@@ -1182,8 +1193,8 @@ function soundSpace(){if(!actx||!fireBus||driveMode)return;const d=Math.hypot(me
   const t=actx.currentTime;fireBus.gain.setTargetAtTime(k,t,.3);fireLP.frequency.setTargetAtTime(700+7300*k*k,t,.3);windG.gain.setTargetAtTime(.75+.45*(1-k),t,.5);}
 function pop(vol,dry){if(!actx||!sndOn)return;const n=Math.floor(actx.sampleRate*.04),b=actx.createBuffer(1,n,actx.sampleRate),d=b.getChannelData(0);
   for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);const s=actx.createBufferSource();s.buffer=b;const hp=actx.createBiquadFilter();hp.type='highpass';hp.frequency.value=650;const g=actx.createGain();g.gain.value=vol*2.4;s.connect(hp).connect(g).connect(dry||!fireBus?master:fireBus);s.start();}
-function schedulePop(){clearTimeout(popTO);popTO=setTimeout(()=>{if(sndOn){if(!driveMode)pop(.15+Math.random()*.25);schedulePop();}else popTO=null;},80+Math.random()*600);}
-function crackleBurst(){for(let i=0;i<8;i++)setTimeout(()=>pop(.4),i*70);}
+function schedulePop(){clearTimeout(popTO);popTO=setTimeout(()=>{if(sndOn){crackle(.7+flare*.6);schedulePop();}else popTO=null;},140+Math.random()*(900-flare*400));}
+function crackleBurst(){for(let i=0;i<5;i++)setTimeout(()=>crackle(1.1),i*(110+Math.random()*120));if(actx&&fireBodyG&&sndOn)fireBodyG.gain.setTargetAtTime(.85,actx.currentTime,.05);}
 /* 밤길 드라이브: 광장과 분리된 모드. 광장 오브젝트는 그대로 두고 멀리(z -400)에 따로 그린다 */
 let driveMode=false,driveSignTap=null,driveSignPos=null;const driveRoot=new THREE.Group();driveRoot.position.set(0,0,-400);driveRoot.visible=false;scene.add(driveRoot);
 const DV={spd:7,x:0,z:0,h:0,steer:0,drag:null,t:0,subT:6,subI:0,msg:false,wipeT:3,lofi:null,lofiI:0,noise:null},DL=20,DN=8,SPD=7;

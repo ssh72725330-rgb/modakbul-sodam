@@ -201,7 +201,7 @@ body.film .shutter{display:block}.shutter:active{background:rgba(255,244,226,.6)
 </style>
 <div class="big" id="big" aria-live="polite"></div>
 <div class="toast" id="toast" role="status"></div>
-<div id="driveUI"><div class="dtop"><button type="button" id="driveBack">광장으로</button><button type="button" id="driveSnd" aria-pressed="false">소리</button></div><p id="driveMsg">불 쬐러 돌아갈까요</p><p id="driveHelp">좌우로 끌거나 A/D로 핸들을 돌려요 · 가만히 둬도 길을 따라가요</p><p id="driveSub"></p></div>
+<div id="driveUI"><div class="dtop"><button type="button" id="driveBack">광장으로</button><span style="display:flex;gap:8px"><button type="button" id="driveSky">노을</button><button type="button" id="driveSnd" aria-pressed="false">소리</button></span></div><p id="driveMsg">불 쬐러 돌아갈까요</p><p id="driveHelp">좌우로 끌거나 A/D로 핸들을 돌려요 · 가만히 둬도 길을 따라가요</p><p id="driveSub"></p></div>
 <a class="pp ui" id="bPrivacy" href="#privacy">개인정보 처리방침</a>
 <div class="modal" id="mPrivacy" hidden><div class="card policy"><h2>개인정보 처리방침</h2>
 <p class="kicker">모닥불 소담 · 시행일 2026년 12월 6일 (베타)</p>
@@ -493,22 +493,22 @@ snow.setAttribute('position',new THREE.BufferAttribute(sp,3));
 scene.add(new THREE.Points(snow,new THREE.PointsMaterial({size:MOBILE?.16:.12,map:softDot,transparent:true,depthWrite:false,color:0xffffff})));
 const stp=[];for(let i=0;i<400;i++){const a=Math.random()*Math.PI*2,e=.25+Math.random()*1.2;stp.push(Math.cos(a)*Math.cos(e)*95,Math.sin(e)*95,Math.sin(a)*Math.cos(e)*95);}
 const stars=new THREE.BufferGeometry();stars.setAttribute('position',new THREE.Float32BufferAttribute(stp,3));
-const starsM=new THREE.PointsMaterial({size:.5,map:softDot,transparent:true,depthWrite:false,fog:false,color:0xdde6ff});scene.add(new THREE.Points(stars,starsM));
+const starsM=new THREE.PointsMaterial({size:.5,map:softDot,transparent:true,depthWrite:false,fog:false,color:0xdde6ff});const starPts=new THREE.Points(stars,starsM);scene.add(starPts);
 /* 하늘: 밤 / 노을 */
 const sunDir=new THREE.Vector3(.38,.06,-1).normalize();
 const skyU={top:{value:new THREE.Color()},mid:{value:new THREE.Color()},bot:{value:new THREE.Color()},glow:{value:new THREE.Color(0xffb070)},sunDir:{value:sunDir},gk:{value:0}};
 const skyDome=new THREE.Mesh(new THREE.SphereGeometry(120,32,20),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
   vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
   fragmentShader:'uniform vec3 top,mid,bot,glow,sunDir;uniform float gk;varying vec3 vP;void main(){float h=vP.y;vec3 c=mix(bot,mid,smoothstep(-.05,.22,h));c=mix(c,top,smoothstep(.22,.75,h));float d=max(dot(vP,sunDir),0.);c+=glow*(pow(d,6.)*.55+pow(d,48.)*.9)*gk;gl_FragColor=vec4(c,1.);}'}));
-skyDome.renderOrder=-10;scene.add(skyDome);
+skyDome.renderOrder=-10;const skyRig=new THREE.Group();scene.add(skyRig);skyRig.add(skyDome);
 const sunDisc=new THREE.Mesh(new THREE.PlaneGeometry(26,26),new THREE.MeshBasicMaterial({map:softDot,color:0xffb878,fog:false,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
-sunDisc.position.copy(sunDir).multiplyScalar(110);sunDisc.position.y=1.2;sunDisc.lookAt(0,0,0);scene.add(sunDisc);
+sunDisc.position.copy(sunDir).multiplyScalar(110);sunDisc.position.y=1.2;sunDisc.lookAt(0,0,0);skyRig.add(sunDisc);
 const SKY={night:LATE?{top:0x03060f,mid:0x070b1c,bot:0x0d1430,fog:0x070b1c,fn:13,ff:42,hs:0x8aa0e8,hg:0x141a33,hi:.32,dl:0xbcd0ff,di:.22,dp:[-12,22,-8],gk:0,st:1,mo:1,sun:0}
                    :{top:0x060a1e,mid:0x0b1229,bot:0x16204a,fog:0x0b1229,fn:13,ff:42,hs:0x8aa0e8,hg:0x141a33,hi:.32,dl:0xbcd0ff,di:.22,dp:[-12,22,-8],gk:0,st:1,mo:1,sun:0},
   dusk:{top:0x1f2656,mid:0x6f5389,bot:0xf2a273,fog:0x7a6384,fn:15,ff:58,hs:0xffbe98,hg:0x3a2b47,hi:.62,dl:0xff9e6a,di:.62,dp:[16,9,-34],gk:1,st:.22,mo:0,sun:1}};
 let skyMode=null,skyOverride=null;const skyCur={},_c1=new THREE.Color(),_c2=new THREE.Color();
 function autoSky(){const k=new Date(Date.now()+9*3600e3),h=k.getUTCHours()+k.getUTCMinutes()/60;return h>=16.5&&h<18.6?'dusk':'night';}
-function setSky(m,instant){skyMode=m;if(instant){Object.assign(skyCur,SKY[m]);}document.body.classList.toggle('dusk',m==='dusk');const b=document.getElementById('filmSky');if(b)b.textContent=m==='dusk'?'밤으로':'노을로';const t=document.getElementById('bSkyT');if(t)t.textContent=m==='dusk'?'밤':'노을';}
+function setSky(m,instant){skyMode=m;if(instant){Object.assign(skyCur,SKY[m]);}document.body.classList.toggle('dusk',m==='dusk');const b=document.getElementById('filmSky');if(b)b.textContent=m==='dusk'?'밤으로':'노을로';const t=document.getElementById('bSkyT');if(t)t.textContent=m==='dusk'?'밤':'노을';const ds=document.getElementById('driveSky');if(ds)ds.textContent=m==='dusk'?'밤':'노을';}
 function skyTick(dt){const T=SKY[skyMode],k=1-Math.exp(-dt*1.6);
   ['top','mid','bot','fog','hs','hg','dl'].forEach(n=>{_c1.setHex(skyCur[n]??T[n]);_c2.setHex(T[n]);_c1.lerp(_c2,k);skyCur[n]=_c1.getHex();});
   ['fn','ff','hi','di','gk','st','mo','sun'].forEach(n=>{const v=skyCur[n]??T[n];skyCur[n]=v+(T[n]-v)*k;});skyCur.dp=T.dp;
@@ -878,7 +878,7 @@ async function takeShot(){const fl=$('flash');fl.classList.add('on');requestAnim
   g.fillStyle='#fff4e2';g.textAlign='center';g.font='700 '+fs+'px "Gowun Batang",serif';g.fillText('모닥불 소담',W/2,H-fs*1.6);g.font=Math.round(fs*.55)+'px "Gowun Batang",serif';g.fillStyle='rgba(255,244,226,.75)';g.fillText(SEASON.name+' · '+new Date().toLocaleDateString('ko-KR'),W/2,H-fs*.7);
   $('shotImg').src=c.toDataURL('image/jpeg',.92);setFilm(false);document.querySelectorAll('.modal').forEach(m=>m.hidden=true);$('mShot').hidden=false;}
 $('shutter').onclick=takeShot;
-$('filmSky').onclick=$('bSky').onclick=()=>{skyOverride=skyMode==='dusk'?'night':'dusk';setSky(skyOverride);note(skyOverride==='dusk'?'노을 지는 저녁으로 바꿨어요':'겨울밤으로 돌아왔어요','하늘',1600);};
+$('filmSky').onclick=$('bSky').onclick=$('driveSky').onclick=()=>{skyOverride=skyMode==='dusk'?'night':'dusk';setSky(skyOverride);note(skyOverride==='dusk'?'노을 지는 저녁으로 바꿨어요':'겨울밤으로 돌아왔어요','하늘',1600);};
 $('endShot').onclick=()=>{$('endPanel').hidden=true;takeShot();};$('endFilm').onclick=()=>{$('endPanel').hidden=true;setFilm(true);};$('endClose').onclick=()=>{$('endPanel').hidden=true;};
 $('bPrivacy').addEventListener('click',e=>{e.preventDefault();openM('mPrivacy');});
 let wipeArm=false;$('wipe').onclick=()=>{if(!wipeArm){wipeArm=true;$('wipe').textContent='한 번 더 누르면 지워져요';setTimeout(()=>{wipeArm=false;$('wipe').textContent='내 기록 지우기';},4000);return;}
@@ -1048,24 +1048,40 @@ const roadTex=(()=>{const c=document.createElement('canvas');c.width=128;c.heigh
   g.fillStyle='rgba(214,170,96,.45)';g.fillRect(62,20,4,90);g.fillRect(62,148,4,90);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
 const roadM=new THREE.MeshStandardMaterial({map:roadTex,roughness:.95}),dTreeG=new THREE.ConeGeometry(1,2.2,7),dTreeM=std(0x1f4d45),dSnowG=new THREE.ConeGeometry(.6,.9,7),
   postG=new THREE.BoxGeometry(.08,.8,.08),postM=std(0xf4f7fc),refG=new THREE.BoxGeometry(.09,.1,.09),refM=new THREE.MeshBasicMaterial({color:0xffa040}),poleG=new THREE.CylinderGeometry(.05,.06,3.4,6),poleM=std(0x2b3045),bulbG=new THREE.SphereGeometry(.16,10,8),bulbM=new THREE.MeshBasicMaterial({color:0xffe3a6});
+const dLandM=std(0xdfe6f3,{roughness:1}),dBeachM=std(0xd8d3c8,{roughness:1});
 const dChunks=[];
 for(let i=0;i<DN;i++){const geo=new THREE.PlaneGeometry(6.4,DL,1,10);geo.rotateX(-Math.PI/2);const x0=[],z0=[];const p=geo.attributes.position;for(let k=0;k<p.count;k++){x0.push(p.getX(k));z0.push(p.getZ(k));}
   const uv=geo.attributes.uv;for(let k=0;k<uv.count;k++)uv.setY(k,uv.getY(k)*2.5);
   const road=new THREE.Mesh(geo,roadM);road.receiveShadow=false;driveRoot.add(road);const deco=new THREE.Group();driveRoot.add(deco);const items=[];
-  for(let j=0;j<4;j++){const side=j%2?1:-1,tr=new THREE.Group(),c=new THREE.Mesh(dTreeG,dTreeM),sn=new THREE.Mesh(dSnowG,snowM);c.position.y=1.1;sn.position.y=1.9;tr.add(c,sn);const sc=.9+Math.random()*1.3;tr.scale.setScalar(sc);deco.add(tr);items.push({o:tr,side,ds:Math.random()*DL,off:2.2+Math.random()*5});}
+  for(let j=0;j<4;j++){const side=-1,tr=new THREE.Group(),c=new THREE.Mesh(dTreeG,dTreeM),sn=new THREE.Mesh(dSnowG,snowM);c.position.y=1.1;sn.position.y=1.9;tr.add(c,sn);const sc=.9+Math.random()*1.3;tr.scale.setScalar(sc);deco.add(tr);items.push({o:tr,side,ds:Math.random()*DL,off:2.4+Math.random()*7});}
   [-1,1].forEach(side=>{const pg=new THREE.Group(),po=new THREE.Mesh(postG,postM),rf=new THREE.Mesh(refG,refM);po.position.y=.4;rf.position.y=.72;pg.add(po,rf);deco.add(pg);items.push({o:pg,side,ds:DL*.5,off:.55});});
   if(i%2===0){const lg=new THREE.Group(),pl=new THREE.Mesh(poleG,poleM),bl=new THREE.Mesh(bulbG,bulbM),gl=new THREE.Sprite(new THREE.SpriteMaterial({map:softDot,color:0xffc070,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));
-    pl.position.y=1.7;bl.position.y=3.45;gl.position.y=3.45;gl.scale.setScalar(2.4);lg.add(pl,bl,gl);deco.add(lg);items.push({o:lg,side:1,ds:2,off:1});}
-  const banks=[-1,1].map(side=>{const bg=new THREE.PlaneGeometry(1.5,DL,2,10);bg.rotateX(-Math.PI/2);const bx=[],bz=[];const bp=bg.attributes.position;for(let k=0;k<bp.count;k++){bx.push(bp.getX(k));bz.push(bp.getZ(k));}
+    pl.position.y=1.7;bl.position.y=3.45;gl.position.y=3.45;gl.scale.setScalar(2.4);lg.add(pl,bl,gl);deco.add(lg);items.push({o:lg,side:-1,ds:2,off:1});}
+  const banks=[-1].map(side=>{const bg=new THREE.PlaneGeometry(1.5,DL,2,10);bg.rotateX(-Math.PI/2);const bx=[],bz=[];const bp=bg.attributes.position;for(let k=0;k<bp.count;k++){bx.push(bp.getX(k));bz.push(bp.getZ(k));}
     driveRoot.add(new THREE.Mesh(bg,snowM));return {geo:bg,x0:bx,z0:bz,side};});
   let wires=null;if(i%2===0){wires=[0,1].map(w=>{const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(14*3),3));const ln=new THREE.Line(lg,new THREE.LineBasicMaterial({color:0x0c0e14}));ln.frustumCulled=false;driveRoot.add(ln);return {geo:lg,h:w?3.05:3.3,o:w?.18:0};});}
-  dChunks.push({geo,x0,z0,items,s0:0,banks,wires});}
+  const strip=(w,seg,mat)=>{const g2=new THREE.PlaneGeometry(w,DL,seg,10);g2.rotateX(-Math.PI/2);const sx=[],sz=[];const sp=g2.attributes.position;for(let k=0;k<sp.count;k++){sx.push(sp.getX(k));sz.push(sp.getZ(k));}driveRoot.add(new THREE.Mesh(g2,mat));return {geo:g2,x0:sx,z0:sz,w};};
+  const land=strip(120,1,dLandM),beach=strip(8,4,dBeachM);
+  dChunks.push({geo,x0,z0,items,s0:0,banks,wires,land,beach});}
+function bendStrip(st,s0,fx){const p=st.geo.attributes.position;for(let k=0;k<p.count;k++){const s=s0+(DL/2-st.z0[k]),[x,y]=fx(st.x0[k]/st.w+.5);p.setXYZ(k,roadX(s)+x,y,-s);}p.needsUpdate=true;st.geo.computeVertexNormals();st.geo.computeBoundingSphere();}
 function placeChunk(ch,s0){ch.s0=s0;
+  if(ch.land){bendStrip(ch.land,s0,u=>[-3.1-120+u*120,0]);bendStrip(ch.beach,s0,u=>[3.15+u*6.5,u<.12?.01:-.06-Math.pow(u,1.3)*.55]);}
   ch.banks&&ch.banks.forEach(bk=>{const p=bk.geo.attributes.position;for(let k=0;k<p.count;k++){const s=s0+(DL/2-bk.z0[k]),mid=Math.abs(bk.x0[k])<.01;p.setXYZ(k,roadX(s)+bk.side*(3.8+bk.x0[k]),mid?.14:.03,-s);}p.needsUpdate=true;bk.geo.computeVertexNormals();bk.geo.computeBoundingSphere();});
-  ch.wires&&ch.wires.forEach(w=>{const p=w.geo.attributes.position,a=s0+2,b=s0+2+DL*2;for(let k=0;k<14;k++){const u=k/13,s=a+(b-a)*u;p.setXYZ(k,roadX(s)+4.2+w.o,w.h-Math.sin(u*Math.PI)*.75,-s);}p.needsUpdate=true;});const p=ch.geo.attributes.position;for(let k=0;k<p.count;k++){const s=s0+(DL/2-ch.z0[k]);p.setXYZ(k,roadX(s)+ch.x0[k],.02,-s);}p.needsUpdate=true;ch.geo.computeVertexNormals();ch.geo.computeBoundingSphere();
+  ch.wires&&ch.wires.forEach(w=>{const p=w.geo.attributes.position,a=s0+2,b=s0+2+DL*2;for(let k=0;k<14;k++){const u=k/13,s=a+(b-a)*u;p.setXYZ(k,roadX(s)-4.2-w.o,w.h-Math.sin(u*Math.PI)*.75,-s);}p.needsUpdate=true;});const p=ch.geo.attributes.position;for(let k=0;k<p.count;k++){const s=s0+(DL/2-ch.z0[k]);p.setXYZ(k,roadX(s)+ch.x0[k],.02,-s);}p.needsUpdate=true;ch.geo.computeVertexNormals();ch.geo.computeBoundingSphere();
   ch.items.forEach(it=>{const s=s0+it.ds;it.o.position.set(roadX(s)+it.side*(3.2+it.off),0,-s);});}
-const dGround=new THREE.Mesh(new THREE.PlaneGeometry(260,260),std(0xdfe6f3,{roughness:1}));dGround.rotation.x=-Math.PI/2;driveRoot.add(dGround);
-const farL=[];for(let i=0;i<7;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:softDot,color:0xff9a48,transparent:true,opacity:.7,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));sp.scale.setScalar(1.2+Math.random()*1.5);driveRoot.add(sp);farL.push({sp,ds:40+i*14,off:(i%2?1:-1)*(14+Math.random()*30),y:1.5+Math.random()*3});}
+const dGround={position:new THREE.Vector3()};
+/* 바다 */
+const seaU={uT:{value:0},uDeep:{value:new THREE.Color(0x070c1e)},uSky:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uSun:{value:new THREE.Color(0xffb070)},uSunDir:{value:new THREE.Vector3()},uGlint:{value:1},uFog:{value:new THREE.Color()},uFogN:{value:12},uFogF:{value:60}};
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(700,700,1,1),new THREE.ShaderMaterial({uniforms:seaU,
+  vertexShader:'varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}',
+  fragmentShader:'uniform float uT,uGlint,uFogN,uFogF;uniform vec3 uDeep,uSky,uHor,uSun,uSunDir,uFog;varying vec3 vW;void main(){vec2 p=vW.xz*.32;'+
+  'float a=p.x*1.3+uT*1.1,b=p.y*1.7-uT*.9,c=(p.x+p.y)*2.9+uT*1.7,e=(p.x-p.y)*4.3-uT*2.3;'+
+  'float dx=1.3*cos(a)+1.45*cos(c)+1.5*cos(e),dz=1.7*cos(b)+1.45*cos(c)-1.5*cos(e);vec3 n=normalize(vec3(-dx*.055,1.,-dz*.055));'+
+  'vec3 v=normalize(vW-cameraPosition),r=reflect(v,n);float fr=pow(1.-max(dot(-v,n),0.),3.);vec3 sk=mix(uHor,uSky,clamp(r.y*3.,0.,1.));'+
+  'vec3 col=mix(uDeep,sk,.22+.62*fr);float d0=max(dot(r,uSunDir),0.);col+=uSun*(pow(d0,260.)*2.6+pow(d0,22.)*.32)*uGlint;'+
+  'float f=smoothstep(uFogN,uFogF,length(vW-cameraPosition));gl_FragColor=vec4(mix(col,uFog,f*.85),1.);}'}));
+sea.rotation.x=-Math.PI/2;sea.position.y=-.25;driveRoot.add(sea);
+const farL=[];for(let i=0;i<7;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:softDot,color:0xff9a48,transparent:true,opacity:.7,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));sp.scale.setScalar(1.2+Math.random()*1.5);driveRoot.add(sp);const boat=i%2===1;if(boat)sp.material.color.setHex(0xfff2c8);farL.push({sp,ds:40+i*14,off:boat?(34+Math.random()*50):-(14+Math.random()*30),y:boat?.25:1.5+Math.random()*3});}
 // 차 안 (한국 좌핸들, PS1 시골 국도 느낌)
 const dashTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.fillStyle='#3a3e48';g.fillRect(0,0,128,64);
   for(let i=0;i<500;i++){g.fillStyle=Math.random()>.5?'rgba(255,255,255,.05)':'rgba(0,0,0,.12)';g.fillRect(Math.random()*128|0,Math.random()*64|0,1,1);}
@@ -1097,7 +1113,7 @@ const dBeams=[-1,1].map(sd=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1)
   m.rotation.x=-Math.PI/2;m.rotation.z=sd*-.05;m.scale.set(1.8,10,1);m.position.set(sd*.62,.05,-7.5);dCar.add(m);return m;});
 const fN=MOBILE?120:220,fp=new Float32Array(fN*3);for(let i=0;i<fN;i++){fp[i*3]=(Math.random()-.5)*12;fp[i*3+1]=Math.random()*5;fp[i*3+2]=-1.5-Math.random()*28;}
 const fGeo=new THREE.BufferGeometry();fGeo.setAttribute('position',new THREE.BufferAttribute(fp,3));dCar.add(new THREE.Points(fGeo,new THREE.PointsMaterial({size:.09,map:softDot,transparent:true,depthWrite:false,color:0xffffff})));
-const NIGHT_LINES=['창밖으로 눈이 천천히 지나가요','오늘 하루도 여기까지 왔어요','아무 생각 안 해도 괜찮은 길이에요','멀리 불빛 하나가 따라와요','조금만 더 달리다 돌아가요'];
+const NIGHT_LINES=['오른쪽으로 바다가 따라와요','창밖으로 눈이 천천히 지나가요','오늘 하루도 여기까지 왔어요','아무 생각 안 해도 괜찮은 길이에요','멀리 불빛 하나가 따라와요','조금만 더 달리다 돌아가요'];
 function driveSub(t){const el=$('driveSub');el.classList.remove('on');setTimeout(()=>{el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),3800);},700);}
 function driveNoise(on){try{if(on&&actx&&sndOn&&!DV.noise){const len=actx.sampleRate*2,b=actx.createBuffer(1,len,actx.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
     const src=actx.createBufferSource();src.buffer=b;src.loop=true;const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;const g=actx.createGain();g.gain.value=.22;src.connect(lp).connect(g).connect(master);src.start();DV.noise=src;}
@@ -1106,11 +1122,10 @@ function wipeSnd(){if(!actx||!sndOn)return;const n=Math.floor(actx.sampleRate*.5
   const s=actx.createBufferSource();s.buffer=b;const bp=actx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900;bp.Q.value=.8;const g=actx.createGain();g.gain.value=.14;s.connect(bp).connect(g).connect(master);s.start();}
 function lofi(on){if(!on){if(DV.lofi){DV.lofi.pause();DV.lofi=null;}return;}if(DV.lofi||!sndOn)return;const files=['./lofi-1.mp3','./lofi-2.mp3'];
   const play=()=>{const a=new Audio(files[DV.lofiI%2]);a.volume=.45;a.onerror=()=>{if(DV.lofi===a)DV.lofi=null;};a.onended=()=>{DV.lofiI++;DV.lofi=null;if(driveMode)play();};DV.lofi=a;a.play().catch(()=>{if(DV.lofi===a)DV.lofi=null;});};play();}
-function enterDrive(){if(driveMode||cel||busy)return;standUp();closeAll();driveMode=true;document.body.classList.add('drive');driveRoot.visible=true;skyDome.visible=false;moon.visible=false;sunDisc.visible=false;starsM.opacity=0;
-  scene.fog.color.setHex(0x0b1229);scene.background.setHex(0x0b1229);scene.fog.near=10;scene.fog.far=34;Object.assign(DV,{x:roadX(0),z:0,h:0,steer:0,t:0,subT:6,msg:false,wipeT:3});
+function enterDrive(){if(driveMode||cel||busy)return;standUp();closeAll();driveMode=true;document.body.classList.add('drive');driveRoot.visible=true;skyRig.add(moon);skyRig.add(starPts);Object.assign(DV,{x:roadX(0),z:0,h:0,steer:0,t:0,subT:6,msg:false,wipeT:3});
   dChunks.forEach((ch,i)=>placeChunk(ch,(i-1)*DL));DV.pr=renderer.getPixelRatio();renderer.setPixelRatio(Math.min(devicePixelRatio,.55));cvs.style.imageRendering='pixelated';camera.fov=camera.aspect<1?66:52;camera.updateProjectionMatrix();$('driveHelp').style.opacity=1;setTimeout(()=>$('driveHelp').style.opacity=0,6000);
   $('driveSnd').setAttribute('aria-pressed',String(sndOn));driveNoise(true);lofi(true);driveSub('밤길로 나왔어요. 천천히 달려 볼까요');keys.clear();}
-function exitDrive(){if(!driveMode)return;driveMode=false;document.body.classList.remove('drive');driveRoot.visible=false;skyDome.visible=true;driveNoise(false);lofi(false);$('driveMsg').classList.remove('on');
+function exitDrive(){if(!driveMode)return;driveMode=false;document.body.classList.remove('drive');driveRoot.visible=false;skyRig.position.set(0,0,0);driveNoise(false);lofi(false);$('driveMsg').classList.remove('on');
   if(DV.pr){renderer.setPixelRatio(DV.pr);}cvs.style.imageRendering='';camera.fov=50;camera.updateProjectionMatrix();camera.position.set(me.position.x,me.position.y+5,me.position.z+9);camLook.set(me.position.x,1.2,me.position.z);camera.lookAt(camLook);
   setSky(skyMode,true);skyTick(.016);keys.clear();say(meB,'다시 불 쬐러 왔다',2.4);}
 $('driveBack').onclick=exitDrive;
@@ -1120,17 +1135,19 @@ cvs.addEventListener('pointermove',e=>{if(!driveMode||!DV.drag||e.pointerId!==DV
 ['pointerup','pointercancel'].forEach(ev=>cvs.addEventListener(ev,()=>{DV.drag=null;DV.dragV=0;}));
 addEventListener('keydown',e=>{if(driveMode&&e.key==='Escape')exitDrive();});
 const _dv=new THREE.Vector3();
-function driveTick(dt,t){DV.t+=dt;const kin=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),inp=kin||DV.dragV||0;
+function driveTick(dt,t){DV.t+=dt;skyTick(dt);const dusk=skyCur.gk>.5;scene.fog.near=12;scene.fog.far=dusk?78:46;
+  seaU.uT.value=t;seaU.uSky.value.setHex(skyCur.top);seaU.uHor.value.setHex(skyCur.bot);seaU.uFog.value.copy(scene.fog.color);seaU.uFogN.value=12;seaU.uFogF.value=scene.fog.far+40;
+  seaU.uDeep.value.setHex(dusk?0x2a2c55:0x060b1c);seaU.uSun.value.setHex(dusk?0xffb070:0xcfdcff);seaU.uGlint.value=dusk?1:.45;seaU.uSunDir.value.copy(dusk?sunDir:moon.position).normalize();const kin=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),inp=kin||DV.dragV||0;
   DV.steer+=(inp-DV.steer)*Math.min(1,dt*4);const s=-DV.z,ahead=s+7,hT=Math.atan2(roadX(ahead)-DV.x,7);
   if(Math.abs(inp)<.05)DV.h+=(hT-DV.h)*Math.min(1,dt*.9);else DV.h+=DV.steer*1.1*dt;DV.h=Math.max(hT-.7,Math.min(hT+.7,DV.h));
   DV.x+=Math.sin(DV.h)*SPD*dt;DV.z-=Math.cos(DV.h)*SPD*dt;const off=DV.x-roadX(-DV.z);if(Math.abs(off)>2.6){DV.x-=(off-Math.sign(off)*2.6)*Math.min(1,dt*3);DV.h+=(hT-DV.h)*Math.min(1,dt*2);}
   dChunks.forEach(ch=>{if(ch.s0+DL<-DV.z-DL)placeChunk(ch,ch.s0+DN*DL);});
-  dCar.position.set(DV.x,0,DV.z);dCar.rotation.y=-DV.h;dGround.position.set(DV.x,0,DV.z);
+  dCar.position.set(DV.x,0,DV.z);dCar.rotation.y=-DV.h;sea.position.set(DV.x+300,-.25,DV.z-150);
   farL.forEach(f=>{let fs=f.ds+Math.floor((-DV.z-f.ds+20)/120)*120;if(fs<-DV.z+20)fs+=120;f.sp.position.set(roadX(fs)+f.off,f.y,-fs);});
   dWheel.rotation.z=-DV.steer*1.3;dCharm.rotation.z=Math.sin(t*1.6)*.1+DV.steer*.35;dCharm.rotation.x=Math.sin(t*2.3+1)*.06;
   const fa=fGeo.attributes.position;for(let i=0;i<fN;i++){let z=fa.getZ(i)+(SPD*.9+1)*dt,y=fa.getY(i)-.7*dt;if(z>-1.2||y<0){z=-20-Math.random()*10;y=Math.random()*5;fa.setX(i,(Math.random()-.5)*12);}fa.setZ(i,z);fa.setY(i,y);}fa.needsUpdate=true;
   DV.wipeT-=dt;const wp=DV.wipeT<0?Math.min(1,-DV.wipeT/1.3):0,wa=Math.sin(wp*Math.PI)*1.15;dWipers.forEach(w=>w.rotation.z=.12+wa);if(DV.wipeT<-1.3){DV.wipeT=4+Math.random()*3;}if(DV.wipeT<0&&DV.wipeT>-dt*1.5)wipeSnd();
-  driveRoot.updateMatrixWorld();_dv.set(-.34,1.28,-.05).applyMatrix4(dCar.matrixWorld);camera.position.copy(_dv);tmp.set(-.34,.2,-12).applyMatrix4(dCar.matrixWorld);camera.lookAt(tmp);camera.rotateZ(-DV.steer*.04);
+  driveRoot.updateMatrixWorld();_dv.set(-.34,1.28,-.05).applyMatrix4(dCar.matrixWorld);camera.position.copy(_dv);tmp.set(-.34+(camera.aspect<1?2.2:.8),.2,-12).applyMatrix4(dCar.matrixWorld);camera.lookAt(tmp);camera.rotateZ(-DV.steer*.04);skyRig.position.set(camera.position.x,0,camera.position.z);
   DV.subT-=dt;if(DV.subT<0){DV.subT=25;const mine=lanterns.filter(L=>!L.sample&&L.text).map(L=>L.text.length>42?L.text.slice(0,41)+'…':L.text);
     const useMine=mine.length&&DV.subI%2===1;driveSub(useMine?'“'+mine[Math.floor(Math.random()*mine.length)]+'”':NIGHT_LINES[Math.floor(DV.subI/ (mine.length?2:1))%NIGHT_LINES.length]);DV.subI++;}
   if(!DV.msg&&DV.t>150){DV.msg=true;$('driveMsg').classList.add('on');setTimeout(()=>$('driveMsg').classList.remove('on'),6000);}}

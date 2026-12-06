@@ -115,12 +115,12 @@ body.drive #pedals{display:flex;flex-direction:column;gap:10px;position:fixed;ri
 <header class="top ui">
   <div>
     <h1 class="logo">모닥불 소담</h1>
-    <span class="tag">겨울이야기 <em>· 베타</em></span>
+    <span class="tag">겨울이야기</span>
   </div>
   <div class="count">
     <span class="lbl">2027년까지</span>
     <strong id="cd">--</strong>
-    <div class="stat" id="stat"></div>
+    <div class="stat" id="stat" data-noi18n></div>
   </div>
 </header>
 
@@ -797,7 +797,7 @@ const today=new Date().toLocaleDateString('sv-SE');
 let burnS=store.get('burn',{d:today,n:0});if(burnS.d!==today)burnS={d:today,n:0};
 let lanterns=store.get('lanterns',[]),wishes=store.get('wishes',[]);
 let warmS=store.get('warm',{d:today,n:0});if(warmS.d!==today)warmS={d:today,n:0};
-function showStat(){$('stat').textContent='걱정 '+burnS.n+' · 등불 '+lanterns.length+' · 바람 '+wishes.length;}
+function showStat(){const W=LANG==='en'?['Worries','Lanterns','Wishes']:LANG==='ja'?['心配','灯り','願い']:['걱정','등불','바람'],a=[];[burnS.n,lanterns.length,wishes.length].forEach((n,i)=>{if(n)a.push(W[i]+' '+n);});const el=$('stat');el.textContent=a.join(' · ');el.hidden=!a.length;}
 showStat();
 
 /* 걱정 태우기 */
@@ -844,8 +844,8 @@ function makeLantern(L,startPos){const g=new THREE.Group(),mine=!L.sample,C=mine
   tappables.push({hit,label:'등불 읽기',onTap:()=>note(L.text,(L.sample?'예시 등불 · ':'내 등불 · ')+'올해의 '+L.kind)});placeLantern(o,0);return o;}
 function dropLantern(o){scene.remove(o.g);o.g.traverse(m=>{if(m.geometry&&m.geometry!==LAN_GEO)m.geometry.dispose();if(m.material)m.material.dispose();});const k=tappables.findIndex(t=>t.hit===o.hit);if(k>=0)tappables.splice(k,1);lanternObjs.splice(lanternObjs.indexOf(o),1);}
 const SAMPLES=[['감사','추운 날 핫팩 나눠 준 옆자리 친구'],['기억','첫눈 오는 날 혼자 산책했던 밤'],['사랑','매일 밥 먹었냐고 물어보는 엄마'],['기억','시험 끝나고 친구들이랑 먹은 떡볶이'],['감사','힘들 때 아무 말 없이 들어 준 사람'],['사랑','우리 집 강아지의 꼬리 인사'],['기억','처음으로 혼자 떠난 여행']];
-SAMPLES.forEach(([kind,text],i)=>makeLantern({kind,text,sample:true,a:i/SAMPLES.length*Math.PI*2+.3,r:4+(i%3)*2.2,h:3.6+(i%4)*.7}));
-function placeLantern(o,t){const L=o.L,a=L.a+t*.015,x=Math.cos(a)*L.r,z=Math.sin(a)*L.r,y=L.h+Math.sin(t*.8+o.ph)*(.25+lift*.25)+lift*(2.5+(o.ph%1)*2);
+SAMPLES.forEach(([kind,text],i)=>makeLantern({kind,text,sample:true,a:Math.PI*(1.12+i/Math.max(1,SAMPLES.length-1)*.76),r:5.2+(i%3)*1.8,h:4+(i%4)*.65}));
+function placeLantern(o,t){const L=o.L,c0=Math.cos(L.a),s0=Math.sin(L.a),b=Math.atan2(-Math.max(Math.abs(s0),.3),c0),a=b+Math.sin(t*.035+o.ph)*.28,x=Math.cos(a)*L.r,z=Math.sin(a)*L.r,dc=Math.hypot(x-camera.position.x,z-camera.position.z),y=L.h+Math.max(0,4-dc)*1.3+Math.sin(t*.8+o.ph)*(.25+lift*.25)+lift*(2.5+(o.ph%1)*2);
   if(o.rise<1){const k=o.rise,e=k*k*(3-2*k);o.g.position.set(o.from.x+(x-o.from.x)*e,o.from.y+(y-o.from.y)*k+Math.sin(k*9)*.15,o.from.z+(z-o.from.z)*e);}
   else o.g.position.set(x,y,z);o.g.rotation.y=t*.3+o.ph;}
 lanterns.forEach(L=>makeLantern(L));

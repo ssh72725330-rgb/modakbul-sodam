@@ -383,7 +383,7 @@ let flare=0,burstT=0,lift=0;
 const GL=MOBILE?110:220,glGeo=new THREE.BufferGeometry(),glP=new Float32Array(GL*3),glC=new Float32Array(GL*3),glPh=[];
 for(let i=0;i<GL;i++){const a=Math.random()*Math.PI*2,r=2+Math.random()*12;glP[i*3]=Math.cos(a)*r;glP[i*3+1]=.04;glP[i*3+2]=Math.sin(a)*r;glPh.push([Math.random()*6,1+Math.random()*2]);}
 glGeo.setAttribute('position',new THREE.BufferAttribute(glP,3));glGeo.setAttribute('color',new THREE.BufferAttribute(glC,3));
-scene.add(new THREE.Points(glGeo,new THREE.PointsMaterial({size:.09,map:softDot,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})));
+scene.add(new THREE.Points(glGeo,new THREE.PointsMaterial({size:.09,map:softDot,vertexColors:true,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending})));
 function updateGlitter(t){for(let i=0;i<GL;i++){const[p,f]=glPh[i],v=Math.max(0,Math.sin(t*f+p))**8;glC[i*3]=v;glC[i*3+1]=v*.95;glC[i*3+2]=v*.85;}glGeo.attributes.color.needsUpdate=true;}
 const smoke=[...Array(MOBILE?8:14)].map((_,i)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:softDot,color:0x9aa2bd,transparent:true,opacity:0,depthWrite:false}));scene.add(sp);return{sp,t:i/(MOBILE?8:14)*7,dx:(Math.random()-.5)*.6};});
 function updateSmoke(dt,t){for(const o of smoke){o.t+=dt;if(o.t>7){o.t=0;o.dx=(Math.random()-.5)*.6;}const k=o.t/7;o.sp.position.set(o.dx*k*3+Math.sin(t*.4+o.dx*9)*.3,2+k*5,-k*.8);o.sp.scale.setScalar(.6+k*2.6);o.sp.material.opacity=Math.sin(k*Math.PI)*.13;}}
@@ -408,7 +408,7 @@ function explode(p){const x=p.x,y=p.y,z=p.z,[c1,c2]=PAIRS[Math.floor(Math.random
   else if(kind==='shidare')sphere(Math.round(80*big),(a,b,c)=>star(a,b,c,5,{r:1,g:.68,b:.28,life:3.6,max:3.6,drag:.95,grav:1.1,trail:1,twk:1}));
   else if(kind==='senrin'){sphere(Math.round(60*big),(a,b,c)=>star(a,b,c,3.6,{r:A[0],g:A[1],b:A[2],life:.9,max:.9,drag:.96,grav:1.2,crk:1}));}
   else if(kind==='mine')sphere(Math.round(36*big),(a,b,c)=>star(a,b,c,3.4,{r:A[0],g:A[1],b:A[2],life:1,max:1,drag:.965,grav:2}));
-  if(sndOn){pop(kind==='mine'?.35:.7);setTimeout(()=>pop(.4),70);setTimeout(()=>pop(.25),160);if(kind==='senrin')for(let i=0;i<10;i++)setTimeout(()=>pop(.18),900+i*45);}}
+  if(sndOn){pop(kind==='mine'?.35:.7,1);setTimeout(()=>pop(.4,1),70);setTimeout(()=>pop(.25,1),160);if(kind==='senrin')for(let i=0;i<10;i++)setTimeout(()=>pop(.18,1),900+i*45);}}
 function updateFw(dt){if(!fwWas&&!fw.some(p=>p.on))return;fwFlash.intensity=Math.max(0,fwFlash.intensity-dt*12);let any=0;const tStep=MOBILE?.06:.035;
   for(let i=0;i<FW_N;i++){const p=fw[i];if(!p.on){fwPos[i*3+1]=-50;continue;}any=1;
     p.vy-=p.grav*dt;const d=Math.pow(p.drag,dt*60);p.vx*=d;p.vy*=d;p.vz*=d;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.life-=dt;
@@ -446,9 +446,9 @@ function drawClock(fake){const k=fake||new Date(Date.now()+9*3600e3),h=k.getUTCH
 /* 가로등, 텐트 */
 const benches=[];
 [[-5,-6],[5,-6],[-6,5],[6,5]].forEach(([x,z])=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,2.6,8),std(0x2b3045));p.position.set(x,1.3,z);scene.add(cast(p));
-  const b=new THREE.Mesh(new THREE.SphereGeometry(.2,16,16),new THREE.MeshBasicMaterial({color:0xffe3a6}));b.position.set(x,2.7,z);scene.add(b);const lgw=new THREE.Sprite(new THREE.SpriteMaterial({map:softDot,color:0xffc070,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));lgw.position.set(x,2.7,z);lgw.scale.setScalar(2.2);scene.add(lgw);obstacles.push({x,z,r:.3});});
+  const b=new THREE.Mesh(new THREE.SphereGeometry(.2,16,16),new THREE.MeshBasicMaterial({color:0xffe3a6}));b.position.set(x,2.7,z);scene.add(b);const lgw=new THREE.Sprite(new THREE.SpriteMaterial({map:softDot,color:0xffc070,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}));lgw.position.set(x,2.7,z);lgw.scale.setScalar(2);scene.add(lgw);obstacles.push({x,z,r:.3});});
 
-const tents=[];
+const tents=[];let mugRef=null;
 [[-3.9,-7.3,0xe8643a],[7.4,-4.4,0x4f9e6f]].forEach(([x,z,col],ti)=>{const g=new THREE.Group(),W=1.1,H=1.45,D=2.2;
   const sh=new THREE.Shape();sh.moveTo(-W,0);sh.lineTo(0,H);sh.lineTo(W,0);sh.lineTo(-W,0);
   const geo=new THREE.ExtrudeGeometry(sh,{depth:D,bevelEnabled:false});geo.translate(0,0,-D/2);
@@ -467,7 +467,7 @@ const tents=[];
   const bulbM=new THREE.MeshBasicMaterial({color:0xffe0a0});for(let i=0;i<=8;i++){const k=i/8,bx=-W+k*2*W,by=k<.5?k*2*H:(1-k)*2*H;
     const bl=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),bulbM);bl.position.set(bx*1.02,by-.05,D/2+.06);g.add(bl);}
   if(ti===0){const mat=new THREE.Mesh(new THREE.BoxGeometry(1.1,.04,.7),std(0xc9a27a,{roughness:1}));mat.position.set(0,.02,D/2+.6);g.add(mat);
-    const mug=new THREE.Mesh(new THREE.CylinderGeometry(.07,.06,.14,12),std(0xfff4e2));mug.position.set(.3,.11,D/2+.55);g.add(mug);}
+    const mug=new THREE.Mesh(new THREE.CylinderGeometry(.07,.06,.14,12),std(0xfff4e2));mug.position.set(.3,.11,D/2+.55);g.add(mug);mugRef=mug;}
   else{const bag=new THREE.Mesh(new THREE.SphereGeometry(.3,14,10),std(0x2e3f74,{roughness:.9}));bag.scale.set(1,.45,1.8);bag.position.set(-.1,.14,D/2-.5);g.add(bag);}
   g.position.set(x,0,z);g.lookAt(0,0,0);scene.add(cast(g));obstacles.push({x,z,r:1.45});
   const d=Math.hypot(x,z);tents.push({g,front:{x:x-x/d*2.3,z:z-z/d*2.3}});});
@@ -999,7 +999,7 @@ async function makeCard(T,story){try{await Promise.all([document.fonts.load('700
   y+=story?14:8;lines.forEach(l=>{g.fillText(l,tx,y);y+=Math.round(ds*1.7);});
   // 올해의 단어
   let wy=story?Math.max(y+70,1530):py+ph-72;g.fillStyle=gray;g.font='500 '+(story?17:14)+'px '+sans;track(g,'YOUR WORD',tx,wy,story?4:3,'left');
-  wy+=story?86:64;g.fillStyle=accent;g.font='700 '+(story?78:58)+'px '+serif;g.fillText(T.w+'.',tx,wy);
+  wy+=story?86:64;g.fillStyle=accent;g.font='700 '+(story?78:58)+'px '+serif;g.fillText(T.w,tx,wy);
   // 기록: 0 아닌 것 최대 3개
   const stats=[['태운 걱정',burnS.n],['띄운 등불',lanterns.length],['심은 바람',wishes.length],['얹은 장작',warmS.n]].filter(x=>x[1]>0).slice(0,3);
   if(stats.length){const colW=story?150:110,sx=story?W-M-colW*stats.length:tx,sy=story?wy:py+ph-250;
@@ -1033,9 +1033,23 @@ function startSound(){actx=new (window.AudioContext||window.webkitAudioContext)(
   const len=actx.sampleRate*2,buf=actx.createBuffer(1,len,actx.sampleRate),d=buf.getChannelData(0);let last=0;
   for(let i=0;i<len;i++){last=(last+.02*(Math.random()*2-1))/1.02;d[i]=last*3;}
   const src=actx.createBufferSource();src.buffer=buf;src.loop=true;const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;
-  const g=actx.createGain();g.gain.value=.9;src.connect(lp).connect(g).connect(master);src.start();}
-function pop(vol){if(!actx||!sndOn)return;const n=Math.floor(actx.sampleRate*.04),b=actx.createBuffer(1,n,actx.sampleRate),d=b.getChannelData(0);
-  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);const s=actx.createBufferSource();s.buffer=b;const hp=actx.createBiquadFilter();hp.type='highpass';hp.frequency.value=650;const g=actx.createGain();g.gain.value=vol*2.4;s.connect(hp).connect(g).connect(master);s.start();}
+  const g=actx.createGain();g.gain.value=.9;src.connect(lp).connect(g).connect(master);src.start();windG=g;
+  fireBus=actx.createGain();fireLP=actx.createBiquadFilter();fireLP.type='lowpass';fireLP.frequency.value=8000;fireBus.connect(fireLP).connect(master);}
+let windG=null,fireBus=null,fireLP=null;
+const puffM=new THREE.SpriteMaterial({map:softDot,color:0xdfe7f5,transparent:true,opacity:0,depthWrite:false});const puffs=[];
+for(let i=0;i<10;i++){const sp=new THREE.Sprite(puffM.clone());sp.visible=false;scene.add(sp);puffs.push({sp,t:0,life:0,vx:0,vy:0,vz:0,a:.25,g:1});}
+let puffI=0;function puff(x,y,z,vx,vy,vz,life,a,s0,grow){const p=puffs[puffI];puffI=(puffI+1)%puffs.length;Object.assign(p,{t:0,life,vx,vy,vz,a,s0,grow});p.sp.position.set(x,y,z);p.sp.visible=true;}
+const _hp=new THREE.Vector3();let breathT=2,steamT=0;
+function airTick(dt){if(driveMode)return;breathT-=dt;
+  if(breathT<0){breathT=3.2+Math.random()*1.4;const hd=me.userData.head;hd.getWorldPosition(_hp);const fx=Math.sin(me.rotation.y),fz=Math.cos(me.rotation.y);
+    puff(_hp.x+fx*.26,_hp.y-.06,_hp.z+fz*.26,fx*.14,.34,fz*.14,1.1,.32,.07,.32);}
+  steamT-=dt;if(mugRef&&steamT<0){steamT=.55;mugRef.getWorldPosition(_hp);puff(_hp.x+(Math.random()-.5)*.03,_hp.y+.1,_hp.z,(Math.random()-.5)*.03,.22,(Math.random()-.5)*.03,1.8,.16,.05,.18);}
+  for(const p of puffs){if(!p.sp.visible)continue;p.t+=dt;const k=p.t/p.life;if(k>=1){p.sp.visible=false;continue;}
+    p.sp.position.x+=p.vx*dt;p.sp.position.y+=p.vy*dt;p.sp.position.z+=p.vz*dt;p.vx*=.97;p.vz*=.97;p.sp.scale.setScalar(p.s0+p.grow*k);p.sp.material.opacity=p.a*Math.sin(Math.min(1,k*1.6)*Math.PI*.5)*(1-k);}}
+function soundSpace(){if(!actx||!fireBus||driveMode)return;const d=Math.hypot(me.position.x,me.position.z),k=Math.max(.08,Math.min(1,1-(d-2.6)/11));
+  const t=actx.currentTime;fireBus.gain.setTargetAtTime(k,t,.3);fireLP.frequency.setTargetAtTime(700+7300*k*k,t,.3);windG.gain.setTargetAtTime(.75+.45*(1-k),t,.5);}
+function pop(vol,dry){if(!actx||!sndOn)return;const n=Math.floor(actx.sampleRate*.04),b=actx.createBuffer(1,n,actx.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);const s=actx.createBufferSource();s.buffer=b;const hp=actx.createBiquadFilter();hp.type='highpass';hp.frequency.value=650;const g=actx.createGain();g.gain.value=vol*2.4;s.connect(hp).connect(g).connect(dry||!fireBus?master:fireBus);s.start();}
 function schedulePop(){clearTimeout(popTO);popTO=setTimeout(()=>{if(sndOn){if(!driveMode)pop(.15+Math.random()*.25);schedulePop();}else popTO=null;},80+Math.random()*600);}
 function crackleBurst(){for(let i=0;i<8;i++)setTimeout(()=>pop(.4),i*70);}
 /* 밤길 드라이브: 광장과 분리된 모드. 광장 오브젝트는 그대로 두고 멀리(z -400)에 따로 그린다 */
@@ -1188,7 +1202,7 @@ let celView=0,celRem=0;
 function updateCel(dt){if(!cel){celView=0;lift=Math.max(0,lift-dt*.4);return;}
   const el=(performance.now()-cel.t0)/1000,rem=cel.preview?10-el:(TARGET-Date.now())/1000;celRem=rem;celView=rem>0?1:(rem>-16.5?2:0);
   if(cel.preview)drawClock(new Date(Date.UTC(2026,11,31,23,59,50)+el*1000));
-  if(rem>0){const n=Math.ceil(rem);if(n<=10){bigShow(String(n));if(cel.last!==n){cel.last=n;big.classList.remove('on');void big.offsetWidth;big.classList.add('on');if(sndOn)pop(.3);}}}
+  if(rem>0){const n=Math.ceil(rem);if(n<=10){bigShow(String(n));if(cel.last!==n){cel.last=n;big.classList.remove('on');void big.offsetWidth;big.classList.add('on');if(sndOn)pop(.3,1);}}}
   else{if(cel.last!==0){cel.last=0;bigShow('2027<small>새해 복 많이 받아요</small>');$('hint').style.opacity=0;flare=2;doBurst();say(meB,'와아!',3);setTimeout(()=>say(keepB,'새해 복 많이 받아요!',3),900);}
     lift=Math.min(1,lift+dt*.5);if(!cel.prog){cel.prog=showProgram();cel.pi=0;}while(cel.pi<cel.prog.length&&-rem>=cel.prog[cel.pi][0]){const q=cel.prog[cel.pi++];launch(q[1],q[2],q[1]==='mine'?5.5+Math.random()*2.5:null);}
     if(rem<-4)big.classList.remove('on');
@@ -1241,7 +1255,7 @@ new ResizeObserver(resize).observe(wrap);resize();
 /* 루프 */
 const mLookEl=$('mLook');
 const clock=new THREE.Clock(),camLook=new THREE.Vector3(0,1,7),camWant=new THREE.Vector3(),tmp=new THREE.Vector3(),off=new THREE.Vector3();
-function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;if(driveMode){driveTick(dt,t);renderer.render(scene,camera);requestAnimationFrame(loop);return;}skyTick(dt);
+function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;airTick(dt);if(driveMode){driveTick(dt,t);renderer.render(scene,camera);requestAnimationFrame(loop);return;}skyTick(dt);soundSpace();
   move(dt);updatePaper(dt);animChar(me,dt,t);animChar(keeper,dt,t);FRIENDS.forEach(o=>animChar(o.f,dt,t));
   [keeper,...FRIENDS.map(o=>o.f)].forEach((c,i)=>{const u=c.userData,ph=i*1.7,w=Math.max(0,Math.sin(t*.32+ph))**2;
     u.arms[0].rotation.x=-w*1.15;u.arms[1].rotation.x=-w*1.15;u.arms[0].rotation.z=-.15+w*.25;u.arms[1].rotation.z=.15-w*.25;u.head.rotation.y=Math.sin(t*.21+ph*2)*.4*(1-w);});updateFeet(dt);updateFw(dt);updateCel(dt);updateSpirits(dt);updateDrops(dt);updateLogs(dt);updateSmoke(dt,t);if(!reduce)updateGlitter(t);

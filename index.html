@@ -515,7 +515,7 @@ const tents=[];let mugRef=null;
   const d=Math.hypot(x,z);tents.push({g,front:{x:x-x/d*2.3,z:z-z/d*2.3}});});
 
 /* 광장 트리: 12/25까지는 크리스마스트리, 그 뒤엔 전구만 남은 겨울나무 */
-const XT={x:7.4,z:-4.4,bulbs:[],orn:[],star:null,boost:0};
+const XT={x:8.5,z:-6.8,bulbs:[],orn:[],star:null,boost:0};
 {const g=new THREE.Group(),leaf=std(0x1f5a3c,{roughness:.95}),snowTip=snowM;
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,.6,8),std(0x5a3a26,{roughness:1}));trunk.position.y=.3;g.add(trunk);
   [[1.45,1.25,.75],[1.15,1.1,1.55],[.82,.95,2.25],[.5,.8,2.85]].forEach(([r,h,y])=>{const c=new THREE.Mesh(new THREE.ConeGeometry(r,h,9),leaf);c.position.y=y;g.add(c);

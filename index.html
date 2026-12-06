@@ -58,6 +58,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--ember);outli
 #mLook{place-items:end center;background:rgba(5,9,22,.12);padding-bottom:max(12px,env(safe-area-inset-bottom))}
 #mLook .card{max-height:52vh;overflow:auto;padding:16px 18px}#mLook h2{font-size:19px!important}#mLook .kicker{margin:8px 0 4px}#mLook .pills,#mLook .swatches{margin:0 0 4px}
 #mLook .pills button{min-height:38px;padding:0 14px;font-size:14px!important}
+.lookHead{display:flex;align-items:center;justify-content:space-between;gap:10px}.lookHead h2{margin:0!important}.randLook{flex:none;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,184,102,.6)!important;background:rgba(255,154,60,.16)!important;color:#ffd7a8!important;font:600 13px Pretendard,sans-serif!important}
 </style>
 </head>
 <body>
@@ -224,7 +225,7 @@ body.film .shutter{display:block}.shutter:active{background:rgba(255,244,226,.6)
 <h3>7. 문의</h3>
 <p>운영자: 숭로드<br>이메일: <a href="mailto:ssh668172@naver.com">ssh668172@naver.com</a></p>
 <div class="row2"><button type="button" id="wipe">내 기록 지우기</button><span class="len"></span><button type="button" class="hot" data-close>닫기</button></div></div></div>
-<div class="tut" id="pick" hidden><p class="kicker">반가워요</p><p>어떤 모습으로 불 쬐러 왔나요? 나중에 꾸미기에서 바꿀 수 있어요.</p><div class="row2"><button type="button" class="hot" data-pg="m">남자 · 짧은 머리</button><button type="button" class="hot" data-pg="f">여자 · 똥머리</button></div></div>
+<div class="tut" id="pick" hidden><p class="kicker">반가워요</p><p>어떤 모습으로 불 쬐러 왔나요? 나중에 꾸미기에서 바꿀 수 있어요.</p><div class="row2"><button type="button" class="hot" data-pg="m">남자 · 짧은 머리</button><button type="button" class="hot" data-pg="f">여자 · 똥머리</button><button type="button" data-pg="r">랜덤으로</button></div></div>
 <div class="tut" id="tut" hidden><p class="kicker" id="tutK"></p><p id="tutT"></p><div class="row2"><button type="button" id="tutSkip">건너뛰기</button><span class="len" id="tutN"></span><button type="button" class="hot" id="tutNext">다음</button></div></div>
 <style>
 .pp{position:fixed;right:12px;bottom:max(8px,env(safe-area-inset-bottom));z-index:5;font-size:12px;color:rgba(255,244,226,.45);text-decoration:none}
@@ -273,7 +274,7 @@ body.film .shutter{display:block}.shutter:active{background:rgba(255,244,226,.6)
 
 <div class="modal" id="mLook" hidden>
   <div class="card">
-    <h2>오늘은 어떤 모습으로 올까요?</h2>
+    <div class="lookHead"><h2>오늘의 모습</h2><button type="button" class="randLook" id="bRand">랜덤 코디</button></div>
     <p class="kicker">기본 스타일</p>
     <div class="pills" id="pSex"><button type="button" data-g="m">남자 · 짧은 머리</button><button type="button" data-g="f">여자 · 똥머리</button></div>
     <p class="kicker">머리 모양</p>
@@ -865,9 +866,15 @@ function applyLook(){const u=me.userData;u.bodyM.color.setHex(BODY[look.b][1]);u
   u.scarfM.color.setHex(SCARF[look.s][1]);u.pantsM.color.setHex(PANTS[look.p][1]);styleChar(me,{hs:look.hs,hcol:HAIRC[look.hc][1],hat:look.hat,gl:look.gl});$('swHat').style.display=look.hat?'flex':'none';}
 function pills(el,list,key){el.innerHTML='';list.forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-pressed',String(look[key]===i));
   b.onclick=()=>{look[key]=i;store.set('look',look);applyLook();[...el.children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));};el.appendChild(b);});}
+const OUTFITS=[[0,4,0,2],[1,2,2,3],[6,9,0,1],[5,4,5,4],[3,7,5,3],[7,6,6,5],[8,1,4,0],[10,4,5,1],[4,0,1,2],[11,4,9,4],[9,8,8,0],[2,3,3,2]];
+function randomLook(){const pick=a=>a[Math.floor(Math.random()*a.length)],[b,h,sc,p]=pick(OUTFITS),r=Math.random();
+  Object.assign(look,{b,h,s:sc,p,hs:Math.floor(Math.random()*HAIRS.length),hc:Math.random()<.8?pick([0,1,2]):pick([3,6,7]),hat:Math.random()<.25?0:1+Math.floor(Math.random()*5),gl:r<.15?1:r<.2?2:0});
+  store.set('look',look);applyLook();cheer=1.2;}
 function setSex(gd){look.g=gd;look.hs=gd==='m'?0:2;look.hat=0;store.set('look',look);applyLook();}
 $('pSex').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setSex(b.dataset.g);pills($('pHair'),HAIRS,'hs');pills($('pHat'),HATS,'hat');});
-$('bLook').onclick=()=>{pills($('pHair'),HAIRS,'hs');swatch($('swHairC'),HAIRC,'hc');pills($('pHat'),HATS,'hat');pills($('pGl'),GLASSES,'gl');swatch($('swPants'),PANTS,'p');swatch($('swHat'),HAT,'h');swatch($('swBody'),BODY,'b');swatch($('swScarf'),SCARF,'s');applyLook();faceTo(camera.position.x,camera.position.z);openM('mLook');};
+function lookUI(){pills($('pHair'),HAIRS,'hs');swatch($('swHairC'),HAIRC,'hc');pills($('pHat'),HATS,'hat');pills($('pGl'),GLASSES,'gl');swatch($('swPants'),PANTS,'p');swatch($('swHat'),HAT,'h');swatch($('swBody'),BODY,'b');swatch($('swScarf'),SCARF,'s');applyLook();}
+$('bLook').onclick=()=>{lookUI();faceTo(camera.position.x,camera.position.z);openM('mLook');};
+$('bRand').onclick=()=>{randomLook();lookUI();};
 
 /* 촬영 모드 */
 let film=false,orbit=0;
@@ -885,7 +892,7 @@ let wipeArm=false;$('wipe').onclick=()=>{if(!wipeArm){wipeArm=true;$('wipe').tex
   try{Object.keys(localStorage).filter(k=>k.startsWith('sodam-')).forEach(k=>localStorage.removeItem(k));}catch(e){}location.reload();};
 const TUT=[['둘러보기','눈밭을 눌러 걸어요. 모닥불, 통나무 의자, 표지판처럼 눈에 띄는 건 눌러 보면 뭔가 일어나요.'],['아래 메뉴','걱정은 불에 태우고(저장 안 돼요), 고마운 순간은 등불로, 내년 바람은 꽃씨 마당에 심어요. 소리를 켜면 불 타는 소리도 나요.']];
 let tutI=0;function showTut(){const t=TUT[tutI];$('tutK').textContent=t[0];$('tutT').textContent=t[1];$('tutN').textContent=(tutI+1)+'/'+TUT.length;$('tutNext').textContent=tutI===TUT.length-1?'시작하기':'다음';$('tut').hidden=false;}
-document.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{setSex(b.dataset.pg);$('pick').hidden=true;cheer=1.2;say(meB,b.dataset.pg==='m'?'좋아, 가 보자':'좋아, 가 볼까',2);setTimeout(showTut,1600);});
+document.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{if(b.dataset.pg==='r')randomLook();else setSex(b.dataset.pg);$('pick').hidden=true;cheer=1.2;say(meB,b.dataset.pg==='m'?'좋아, 가 보자':b.dataset.pg==='r'?'오, 이거 괜찮은데':'좋아, 가 볼까',2);setTimeout(showTut,1600);});
 $('tutNext').onclick=()=>{tutI++;if(tutI>=TUT.length){$('tut').hidden=true;return;}showTut();};$('tutSkip').onclick=()=>{$('tut').hidden=true;};
 const INAPP=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\/|everytimeApp|DaumApps/i.test(navigator.userAgent);
 let inappSeen=false;try{inappSeen=!!sessionStorage.getItem('sodam-inapp');sessionStorage.setItem('sodam-inapp','1');}catch(e){}
@@ -1283,7 +1290,7 @@ function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;airT
   chatT-=dt;if(chatT<=0&&FRIENDS.length>1&&me.position.length()<14&&!cel){chatT=32+Math.random()*16;const a=FRIENDS[chatI%FRIENDS.length],b2=FRIENDS[(chatI+1)%FRIENDS.length],L=CHAT[chatI%CHAT.length];chatI++;say(a.b,L[0],3);setTimeout(()=>say(b2.b,L[1],2.6),2200);}
   keepCool-=dt;if(keepCool<=0&&me.position.distanceTo(keeper.position)<3.4&&!busy){const ln=keeperLine();if(ln)say(keepB,ln,3.2);keepCool=12;}
   /* 카메라: 기본은 뒤에서, 태울 땐 불 쪽 클로즈업, 촬영 모드에선 천천히 회전 */
-  if(!mLookEl.hidden){camWant.set(me.position.x,me.position.y+1.7,me.position.z+4.8);fill.intensity=.95;camera.position.lerp(camWant,1-Math.exp(-dt*4));camLook.lerp(tmp.set(me.position.x,me.position.y+.35,me.position.z),1-Math.exp(-dt*5));camera.lookAt(camLook);
+  if(!mLookEl.hidden){const nar=camera.aspect<.8;camWant.set(me.position.x,me.position.y+(nar?2.1:1.7),me.position.z+(nar?6.4:4.8));fill.intensity=.95;camera.position.lerp(camWant,1-Math.exp(-dt*4));camLook.lerp(tmp.set(me.position.x,me.position.y+(nar?-.75:.35),me.position.z),1-Math.exp(-dt*5));camera.lookAt(camLook);
     me.rotation.y+=(Math.atan2(Math.sin(-me.rotation.y),Math.cos(-me.rotation.y)))*Math.min(1,dt*6);fill.position.copy(camera.position);fill.target.position.copy(me.position);placeBubbles(dt);renderer.render(scene,camera);requestAnimationFrame(loop);return;}
   fill.intensity+=(.28-fill.intensity)*.1;
   const close=(paper||burstT>.4)&&!celView;

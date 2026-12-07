@@ -590,6 +590,23 @@ scene.add(new THREE.Points(snow,new THREE.PointsMaterial({size:MOBILE?.16:.12,ma
 const stp=[];for(let i=0;i<400;i++){const a=Math.random()*Math.PI*2,e=.25+Math.random()*1.2;stp.push(Math.cos(a)*Math.cos(e)*95,Math.sin(e)*95,Math.sin(a)*Math.cos(e)*95);}
 const stars=new THREE.BufferGeometry();stars.setAttribute('position',new THREE.Float32BufferAttribute(stp,3));
 const starsM=new THREE.PointsMaterial({size:.5,map:softDot,transparent:true,depthWrite:false,fog:false,color:0xdde6ff});const starPts=new THREE.Points(stars,starsM);scene.add(starPts);
+/* 별똥별 */
+const SHOOT=(()=>{const c=document.createElement('canvas');c.width=128;c.height=8;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,128,0);
+  gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.6,'rgba(200,220,255,.35)');gr.addColorStop(.85,'rgba(225,235,255,.85)');gr.addColorStop(.97,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,2,128,4);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(64,1,64,6);
+  const tex=new THREE.CanvasTexture(c),pool=[];for(let i=0;i<2;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:0,depthWrite:false,fog:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+    m.visible=false;m.frustumCulled=false;m.renderOrder=-1;scene.add(m);pool.push({m,t:0,life:1,p:new THREE.Vector3(),v:new THREE.Vector3(),len:8});}
+  return{pool,next:6+Math.random()*8};})();
+const _sx=new THREE.Vector3(),_sy=new THREE.Vector3(),_sz=new THREE.Vector3(),_sm=new THREE.Matrix4();
+function shootTick(dt){const S=SHOOT,st=skyCur.st??1;S.next-=dt;
+  if(S.next<0){S.next=(9+Math.random()*20)/Math.max(.25,st);const o=S.pool.find(x=>!x.m.visible);
+    if(o&&st>.3){const side=Math.random()<.5?-1:1,R=85;o.p.set((Math.random()*1.1-.55)-side*.25,.62+Math.random()*.3,.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(R).add(camera.position);
+      _sx.setFromMatrixColumn(camera.matrixWorld,0);_sy.setFromMatrixColumn(camera.matrixWorld,1);o.v.copy(_sx).multiplyScalar(side).addScaledVector(_sy,-.38-Math.random()*.3).normalize().multiplyScalar(30+Math.random()*16);
+      o.t=0;o.life=.7+Math.random()*.5;o.len=7+Math.random()*6;o.m.visible=true;}}
+  for(const o of S.pool){if(!o.m.visible)continue;o.t+=dt;const k=o.t/o.life;if(k>=1){o.m.visible=false;o.m.material.opacity=0;continue;}
+    o.p.addScaledVector(o.v,dt);_sx.copy(o.v).normalize();_sz.subVectors(camera.position,o.p);_sz.addScaledVector(_sx,-_sz.dot(_sx)).normalize();_sy.crossVectors(_sz,_sx);
+    _sm.makeBasis(_sx,_sy,_sz);o.m.quaternion.setFromRotationMatrix(_sm);o.m.position.copy(o.p).addScaledVector(_sx,-o.len*.5);o.m.scale.set(o.len*(.6+.4*Math.min(1,k*3)),.5,1);
+    o.m.material.opacity=Math.sin(Math.PI*Math.min(1,k*1.1))*Math.min(1,st);}}
+
 /* 하늘: 밤 / 노을 */
 const sunDir=new THREE.Vector3(.38,.06,-1).normalize();
 const skyU={top:{value:new THREE.Color()},mid:{value:new THREE.Color()},bot:{value:new THREE.Color()},glow:{value:new THREE.Color(0xffb070)},sunDir:{value:sunDir},gk:{value:0}};
@@ -1429,7 +1446,7 @@ new ResizeObserver(resize).observe(wrap);resize();
 /* 루프 */
 const mLookEl=$('mLook');
 const clock=new THREE.Clock(),camLook=new THREE.Vector3(0,1,7),camWant=new THREE.Vector3(),tmp=new THREE.Vector3(),off=new THREE.Vector3();
-function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;airTick(dt);if(!driveMode)treeTick(t,dt);if(driveMode){driveTick(dt,t);renderer.render(scene,camera);requestAnimationFrame(loop);return;}skyTick(dt);soundSpace();
+function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;airTick(dt);if(!driveMode){treeTick(t,dt);shootTick(dt);}if(driveMode){driveTick(dt,t);renderer.render(scene,camera);requestAnimationFrame(loop);return;}skyTick(dt);soundSpace();
   move(dt);updatePaper(dt);animChar(me,dt,t);animChar(keeper,dt,t);FRIENDS.forEach(o=>animChar(o.f,dt,t));
   [keeper,...FRIENDS.map(o=>o.f)].forEach((c,i)=>{const u=c.userData,ph=i*1.7,w=Math.max(0,Math.sin(t*.32+ph))**2;
     u.arms[0].rotation.x=-w*1.15;u.arms[1].rotation.x=-w*1.15;u.arms[0].rotation.z=-.15+w*.25;u.arms[1].rotation.z=.15-w*.25;u.head.rotation.y=Math.sin(t*.21+ph*2)*.4*(1-w);});updateFeet(dt);updateFw(dt);updateCel(dt);updateSpirits(dt);updateDrops(dt);updateLogs(dt);updateSmoke(dt,t);if(!reduce)updateGlitter(t);

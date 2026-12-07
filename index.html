@@ -464,7 +464,7 @@ function explode(p){const x=p.x,y=p.y,z=p.z,[c1,c2]=PAIRS[Math.floor(Math.random
   else if(kind==='shidare')sphere(Math.round(80*big),(a,b,c)=>star(a,b,c,5,{r:1,g:.68,b:.28,life:3.6,max:3.6,drag:.95,grav:1.1,trail:1,twk:1}));
   else if(kind==='senrin'){sphere(Math.round(60*big),(a,b,c)=>star(a,b,c,3.6,{r:A[0],g:A[1],b:A[2],life:.9,max:.9,drag:.96,grav:1.2,crk:1}));}
   else if(kind==='mine')sphere(Math.round(36*big),(a,b,c)=>star(a,b,c,3.4,{r:A[0],g:A[1],b:A[2],life:1,max:1,drag:.965,grav:2}));
-  if(sndOn){pop(kind==='mine'?.35:.7,1);setTimeout(()=>pop(.4,1),70);setTimeout(()=>pop(.25,1),160);if(kind==='senrin')for(let i=0;i<10;i++)setTimeout(()=>pop(.18,1),900+i*45);}}
+  if(sndOn){if(!playSmp('fw',(kind==='mine'?.45:.85)*(.8+Math.random()*.3),kind==='mine'?1.15+Math.random()*.15:.85+Math.random()*.25)){pop(kind==='mine'?.35:.7,1);setTimeout(()=>pop(.4,1),70);setTimeout(()=>pop(.25,1),160);if(kind==='senrin')for(let i=0;i<10;i++)setTimeout(()=>pop(.18,1),900+i*45);}}}
 function updateFw(dt){if(!fwWas&&!fw.some(p=>p.on))return;fwFlash.intensity=Math.max(0,fwFlash.intensity-dt*12);let any=0;const tStep=MOBILE?.06:.035;
   for(let i=0;i<FW_N;i++){const p=fw[i];if(!p.on){fwPos[i*3+1]=-50;continue;}any=1;
     p.vy-=p.grav*dt;const d=Math.pow(p.drag,dt*60);p.vx*=d;p.vy*=d;p.vz*=d;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.life-=dt;
@@ -1266,15 +1266,21 @@ function startSound(){actx=new (window.AudioContext||window.webkitAudioContext)(
   {const L=actx.sampleRate*4,fb=actx.createBuffer(1,L,actx.sampleRate),fd=fb.getChannelData(0);let a=0;for(let i=0;i<L;i++){a=(a+.025*(Math.random()*2-1))/1.025;fd[i]=a*3.2;}
    const fs=actx.createBufferSource();fs.buffer=fb;fs.loop=true;const f1=actx.createBiquadFilter();f1.type='lowpass';f1.frequency.value=420;f1.Q.value=.6;const f2=actx.createBiquadFilter();f2.type='highpass';f2.frequency.value=60;
    fireBodyG=actx.createGain();fireBodyG.gain.value=.45;fs.connect(f1).connect(f2).connect(fireBodyG).connect(fireBus);fs.start();
-   setInterval(()=>{if(!actx||!sndOn||!fireBodyG)return;fireBodyG.gain.setTargetAtTime((.36+Math.random()*.22)*(1+flare*.9),actx.currentTime,.09);},130);}}
+   setInterval(()=>{if(!actx||!sndOn||!fireBodyG)return;if(fireSmpG){fireSmpG.gain.setTargetAtTime(2.6*(1+flare*.7),actx.currentTime,.25);fireBodyG.gain.setTargetAtTime(.06*(1+flare*2),actx.currentTime,.2);return;}fireBodyG.gain.setTargetAtTime((.36+Math.random()*.22)*(1+flare*.9),actx.currentTime,.09);},130);
+   loadSmp('fire','fire.mp3');loadSmp('fw','firework.mp3');}}
 let fireBodyG=null;
-function crackle(v=1){if(!actx||!sndOn||driveMode)return;const t=actx.currentTime,sr=actx.sampleRate,n=1+Math.floor(Math.random()*3);
+function crackle(v=1){if(!actx||!sndOn||driveMode||fireSmpG)return;const t=actx.currentTime,sr=actx.sampleRate,n=1+Math.floor(Math.random()*3);
   for(let i=0;i<n;i++){const st=t+i*(.012+Math.random()*.05),dur=.002+Math.random()*.006,len=Math.ceil(sr*dur),b=actx.createBuffer(1,len,sr),d=b.getChannelData(0);
     for(let j=0;j<len;j++)d[j]=(Math.random()*2-1)*Math.pow(1-j/len,2);const s=actx.createBufferSource();s.buffer=b;const bp=actx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1300+Math.random()*2600;bp.Q.value=1.1;
     const g=actx.createGain();g.gain.value=v*(.28+Math.random()*.45);s.connect(bp).connect(g).connect(fireBus);s.start(st);}
   if(Math.random()<.16){const len=Math.ceil(sr*.025),b=actx.createBuffer(1,len,sr),d=b.getChannelData(0);for(let j=0;j<len;j++)d[j]=(Math.random()*2-1)*Math.pow(1-j/len,3);
     const s=actx.createBufferSource();s.buffer=b;const bp=actx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=480+Math.random()*420;bp.Q.value=.9;const g=actx.createGain();g.gain.value=v*.8;s.connect(bp).connect(g).connect(fireBus);s.start(t+Math.random()*.05);}}
 let windG=null,fireBus=null,fireLP=null;
+const SMP={};let fireSmpG=null;
+function loadSmp(k,url){fetch(url).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((res,rej)=>actx.decodeAudioData(b,res,rej))).then(buf=>{SMP[k]=buf;if(k==='fire')startFireSmp();}).catch(()=>{});}
+function startFireSmp(){if(!actx||!fireBus||fireSmpG)return;const s=actx.createBufferSource();s.buffer=SMP.fire;s.loop=true;fireSmpG=actx.createGain();fireSmpG.gain.value=0;s.connect(fireSmpG).connect(fireBus);s.start();
+  fireSmpG.gain.setTargetAtTime(2.6,actx.currentTime,.8);if(fireBodyG)fireBodyG.gain.setTargetAtTime(.06,actx.currentTime,.8);}
+function playSmp(k,v,rate=1){if(!actx||!sndOn||!SMP[k])return false;const s=actx.createBufferSource();s.buffer=SMP[k];s.playbackRate.value=rate;const g=actx.createGain();g.gain.value=v;s.connect(g).connect(master);s.start();return true;}
 const puffM=new THREE.SpriteMaterial({map:softDot,color:0xdfe7f5,transparent:true,opacity:0,depthWrite:false});const puffs=[];
 for(let i=0;i<10;i++){const sp=new THREE.Sprite(puffM.clone());sp.visible=false;scene.add(sp);puffs.push({sp,t:0,life:0,vx:0,vy:0,vz:0,a:.25,g:1});}
 let puffI=0;function puff(x,y,z,vx,vy,vz,life,a,s0,grow){const p=puffs[puffI];puffI=(puffI+1)%puffs.length;Object.assign(p,{t:0,life,vx,vy,vz,a,s0,grow});p.sp.position.set(x,y,z);p.sp.visible=true;}
@@ -1285,7 +1291,7 @@ function airTick(dt){if(driveMode)return;breathT-=dt;
   steamT-=dt;if(mugRef&&steamT<0){steamT=.55;mugRef.getWorldPosition(_hp);puff(_hp.x+(Math.random()-.5)*.03,_hp.y+.1,_hp.z,(Math.random()-.5)*.03,.22,(Math.random()-.5)*.03,1.8,.16,.05,.18);}
   for(const p of puffs){if(!p.sp.visible)continue;p.t+=dt;const k=p.t/p.life;if(k>=1){p.sp.visible=false;continue;}
     p.sp.position.x+=p.vx*dt;p.sp.position.y+=p.vy*dt;p.sp.position.z+=p.vz*dt;p.vx*=.97;p.vz*=.97;p.sp.scale.setScalar(p.s0+p.grow*k);p.sp.material.opacity=p.a*Math.sin(Math.min(1,k*1.6)*Math.PI*.5)*(1-k);}}
-function soundSpace(){if(!actx||!fireBus||driveMode)return;const d=Math.hypot(me.position.x,me.position.z),k=Math.max(.08,Math.min(1,1-(d-2.6)/11));
+function soundSpace(){if(!actx||!fireBus)return;if(driveMode){fireBus.gain.setTargetAtTime(0,actx.currentTime,.4);return;}const d=Math.hypot(me.position.x,me.position.z),k=Math.max(.08,Math.min(1,1-(d-2.6)/11));
   const t=actx.currentTime;fireBus.gain.setTargetAtTime(k,t,.3);fireLP.frequency.setTargetAtTime(700+7300*k*k,t,.3);windG.gain.setTargetAtTime(.75+.45*(1-k),t,.5);}
 function pop(vol,dry){if(!actx||!sndOn)return;const n=Math.floor(actx.sampleRate*.04),b=actx.createBuffer(1,n,actx.sampleRate),d=b.getChannelData(0);
   for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);const s=actx.createBufferSource();s.buffer=b;const hp=actx.createBiquadFilter();hp.type='highpass';hp.frequency.value=650;const g=actx.createGain();g.gain.value=vol*2.4;s.connect(hp).connect(g).connect(dry||!fireBus?master:fireBus);s.start();}
@@ -1525,7 +1531,7 @@ new ResizeObserver(resize).observe(wrap);resize();
 /* 루프 */
 const mLookEl=$('mLook');
 const clock=new THREE.Clock(),camLook=new THREE.Vector3(0,1,7),camWant=new THREE.Vector3(),tmp=new THREE.Vector3(),off=new THREE.Vector3();
-function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;airTick(dt);if(!driveMode){treeTick(t,dt);shootTick(dt);catTick(dt,t);bellTick(dt);clockFace.material.color.setScalar(1+bellGlow*.35);}bulTick(dt);if(driveMode){driveTick(dt,t);renderer.render(scene,camera);requestAnimationFrame(loop);return;}skyTick(dt);soundSpace();
+function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;airTick(dt);if(!driveMode){treeTick(t,dt);shootTick(dt);catTick(dt,t);bellTick(dt);clockFace.material.color.setScalar(1+bellGlow*.35);}bulTick(dt);if(driveMode){soundSpace();driveTick(dt,t);renderer.render(scene,camera);requestAnimationFrame(loop);return;}skyTick(dt);soundSpace();
   move(dt);updatePaper(dt);animChar(me,dt,t);animChar(keeper,dt,t);FRIENDS.forEach(o=>animChar(o.f,dt,t));
   [keeper,...FRIENDS.map(o=>o.f)].forEach((c,i)=>{const u=c.userData,ph=i*1.7,w=Math.max(0,Math.sin(t*.32+ph))**2;
     u.arms[0].rotation.x=-w*1.15;u.arms[1].rotation.x=-w*1.15;u.arms[0].rotation.z=-.15+w*.25;u.arms[1].rotation.z=.15-w*.25;u.head.rotation.y=Math.sin(t*.21+ph*2)*.4*(1-w);u.head.rotation.x=0;c.children[0].rotation.z=0;npcAct(c,u,dt,t);});updateFeet(dt);updateFw(dt);updateCel(dt);updateSpirits(dt);updateDrops(dt);updateLogs(dt);updateSmoke(dt,t);if(!reduce)updateGlitter(t);

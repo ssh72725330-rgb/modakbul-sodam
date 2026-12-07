@@ -94,6 +94,7 @@ body.drive #pedals{display:flex;flex-direction:column;gap:10px;position:fixed;ri
 body.bul .ui,body.bul .tut,body.bul .mallowBar,body.bul .kHint,body.bul .toast,body.bul .bubble{opacity:0!important;pointer-events:none!important;transition:opacity 1.8s ease}
 #bulHint{position:fixed;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 10px);transform:translateX(-50%);z-index:7;font:400 13px Pretendard,sans-serif;color:rgba(255,244,226,.72);letter-spacing:.02em;opacity:0;pointer-events:none;transition:opacity 1.4s;white-space:nowrap;text-shadow:0 1px 8px rgba(0,0,0,.5)}
 #bulHint.on{opacity:1}
+body.celOn .ui,body.celOn .kHint,body.celOn .tut,body.celOn .mallowBar,body.celOn #hint{opacity:0!important;pointer-events:none!important;transition:opacity 1s}
 #driveUI{display:none}body.drive #driveUI{display:block}
 #driveUI .dtop{position:fixed;top:max(14px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;z-index:9;pointer-events:none}
 #driveUI button{pointer-events:auto;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,244,226,.3);background:rgba(8,12,28,.45);color:#fff4e2;font:500 14px Pretendard,sans-serif;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -1571,7 +1572,7 @@ new ResizeObserver(resize).observe(wrap);resize();
 /* 루프 */
 const mLookEl=$('mLook');
 const clock=new THREE.Clock(),camLook=new THREE.Vector3(0,1,7),camWant=new THREE.Vector3(),tmp=new THREE.Vector3(),off=new THREE.Vector3();
-function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;airTick(dt);if(!driveMode){treeTick(t,dt);shootTick(dt);catTick(dt,t);bellTick(dt);clockFace.material.color.setScalar(1+bellGlow*.35);}bulTick(dt);if(driveMode){soundSpace();driveTick(dt,t);renderer.render(scene,camera);requestAnimationFrame(loop);return;}skyTick(dt);soundSpace();
+function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;airTick(dt);if(!driveMode){treeTick(t,dt);shootTick(dt);catTick(dt,t);bellTick(dt);clockFace.material.color.setScalar(1+bellGlow*.35);}bulTick(dt);if(!!cel!==document.body.classList.contains('celOn'))document.body.classList.toggle('celOn',!!cel);if(driveMode){soundSpace();driveTick(dt,t);renderer.render(scene,camera);requestAnimationFrame(loop);return;}skyTick(dt);soundSpace();
   move(dt);updatePaper(dt);animChar(me,dt,t);animChar(keeper,dt,t);FRIENDS.forEach(o=>animChar(o.f,dt,t));
   [keeper,...FRIENDS.map(o=>o.f)].forEach((c,i)=>{const u=c.userData,ph=i*1.7,w=Math.max(0,Math.sin(t*.32+ph))**2;
     u.arms[0].rotation.x=-w*1.15;u.arms[1].rotation.x=-w*1.15;u.arms[0].rotation.z=-.15+w*.25;u.arms[1].rotation.z=.15-w*.25;u.head.rotation.y=Math.sin(t*.21+ph*2)*.4*(1-w);u.head.rotation.x=0;c.children[0].rotation.z=0;npcAct(c,u,dt,t);});updateFeet(dt);updateFw(dt);updateCel(dt);updateSpirits(dt);updateDrops(dt);updateLogs(dt);updateSmoke(dt,t);if(!reduce)updateGlitter(t);

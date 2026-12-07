@@ -819,12 +819,15 @@ function eatMallow(){const st=me.userData.stick;if(!sitting||!st.visible||eatT>0
 $('eatBtn').onclick=eatMallow;$('upBtn').onclick=()=>{standUp();};
 function resolve(p){for(const o of obstacles){const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz),m=o.r+.45;if(d<m&&d>0){p.x=o.x+dx/d*m;p.z=o.z+dz/d*m;}}const d=Math.hypot(p.x,p.z);if(d>32){p.x*=32/d;p.z*=32/d;}}
 let walkT=0,stuck=0,idleT=0;const lastP=new THREE.Vector3();
-const FOOT_N=MOBILE?40:70,footGeo=new THREE.CircleGeometry(.09,12),feet=[];let footI=0,footD=0,footSide=1;
-for(let i=0;i<FOOT_N;i++){const m=new THREE.Mesh(footGeo,new THREE.MeshBasicMaterial({color:0x8193bf,transparent:true,opacity:0,depthWrite:false}));m.rotation.x=-Math.PI/2;m.scale.set(1,1.5,1);m.visible=false;scene.add(m);feet.push({m,t:0});}
+const FOOT_N=MOBILE?40:70,footGeo=new THREE.PlaneGeometry(.16,.3),feet=[];let footI=0,footD=0,footSide=1;
+const footTex=(()=>{const c=document.createElement('canvas');c.width=32;c.height=64;const g=c.getContext('2d');
+  const sole=(cx,cy,rx,ry,a)=>{const gr=g.createRadialGradient(cx,cy,0,cx,cy,Math.max(rx,ry));gr.addColorStop(0,'rgba(255,255,255,'+a+')');gr.addColorStop(.65,'rgba(255,255,255,'+a*.85+')');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);g.fill();};
+  sole(16,21,11,16,1);sole(16,49,9,11,.9);return new THREE.CanvasTexture(c);})();
+for(let i=0;i<FOOT_N;i++){const m=new THREE.Mesh(footGeo,std(0x5d6894,{roughness:1,map:footTex,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));m.rotation.x=-Math.PI/2;m.visible=false;scene.add(m);feet.push({m,t:0});}
 function crunch(){if(!actx||!sndOn)return;const n=Math.floor(actx.sampleRate*.07),b=actx.createBuffer(1,n,actx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2)*(Math.random()<.3?1:.4);const s=actx.createBufferSource();s.buffer=b;const f=actx.createBiquadFilter();f.type='bandpass';f.frequency.value=900+Math.random()*500;f.Q.value=.8;const g=actx.createGain();g.gain.value=.6;s.connect(f).connect(g).connect(master);s.start();}
 function stepFoot(){crunch();const f=feet[footI];footI=(footI+1)%FOOT_N;const r=me.rotation.y,px=Math.cos(r)*.13*footSide,pz=-Math.sin(r)*.13*footSide;footSide*=-1;
-  f.m.position.set(me.position.x+px,.025,me.position.z+pz);f.m.rotation.z=r;f.m.visible=true;f.t=9;}
-function updateFeet(dt){for(const f of feet){if(f.t>0){f.t-=dt;f.m.material.opacity=Math.min(.7,f.t/9*.7);if(f.t<=0)f.m.visible=false;}}}
+  f.m.position.set(me.position.x+px,.025,me.position.z+pz);f.m.rotation.z=r;f.m.visible=true;f.t=22;}
+function updateFeet(dt){for(const f of feet){if(f.t>0){f.t-=dt;{const k=f.t/22;f.m.material.opacity=.75*Math.min(1,(22-f.t)*4)*Math.min(1,k*1.6);}if(f.t<=0)f.m.visible=false;}}}
 function move(dt){let dx=0,dz=0;
   if(keys.has('w')||keys.has('arrowup'))dz-=1;if(keys.has('s')||keys.has('arrowdown'))dz+=1;if(keys.has('a')||keys.has('arrowleft'))dx-=1;if(keys.has('d')||keys.has('arrowright'))dx+=1;
   if(busy){dx=dz=0;}

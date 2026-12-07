@@ -822,7 +822,7 @@ const CAT={x:1.35,z:1.6,wag:0,purr:0,wake:0};
   [-1,1].forEach(sd=>{const ck=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),furP);ck.position.set(.06,-.06,sd*.1);ck.scale.set(1,.8,1.1);head.add(ck);});
   const muz=new THREE.Mesh(new THREE.SphereGeometry(.075,12,8),cream);muz.scale.set(.8,.62,1.15);muz.position.set(.12,-.06,0);head.add(muz);
   const nose=new THREE.Mesh(new THREE.SphereGeometry(.02,8,6),pink);nose.scale.set(.8,.7,1.2);nose.position.set(.17,-.025,0);head.add(nose);
-  [[.05,.02],[.0,.05],[-.05,.02]].forEach(([dz,dy])=>{const s=new THREE.Mesh(new THREE.BoxGeometry(.012,.04,.012),std(0xb0622a));s.position.set(.03,.12+dy,dz);head.add(s);});
+  [[.045,0],[0,.012],[-.045,0]].forEach(([dz,dy])=>{const s=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),std(0xb0622a,{roughness:.95}));s.scale.set(.25,.5,.35);s.position.set(.07,.1+dy,dz);s.rotation.z=-.6;head.add(s);});
   const ears=[-1,1].map(sd=>{const e=new THREE.Group();e.position.set(-.02,.12,sd*.09);e.rotation.set(sd*.38,0,-.1);head.add(e);
     const o=new THREE.Mesh(new THREE.ConeGeometry(.072,.14,4),furP);o.rotation.y=Math.PI/4;e.add(o);const i=new THREE.Mesh(new THREE.ConeGeometry(.04,.09,4),pink);i.rotation.y=Math.PI/4;i.position.set(.02,-.01,0);e.add(i);return e;});
   const shut=[-1,1].map(sd=>{const ey=new THREE.Mesh(new THREE.TorusGeometry(.03,.008,4,10,Math.PI),dark);ey.position.set(.155,.03,sd*.065);ey.rotation.set(0,Math.PI/2,Math.PI);head.add(ey);return ey;});
